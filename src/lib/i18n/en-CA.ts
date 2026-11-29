@@ -395,7 +395,7 @@ export const enCA = {
           "The friends you add: their name and their child's first name. A friend's phone number is only used once, to check if they already use Kindred, and is not kept.",
           "Your groups, saved places and favourite places.",
           "Your playdates, and the answers friends give.",
-          "If you turn on notifications: the address your browser gives to send them to that device, until you turn them off or sign out there.",
+          "If you turn on notifications: the address your browser gives to send them to that device, until you turn them off or sign out there. Also your notification choices, and which reminders were sent.",
         ],
       },
       {
@@ -686,6 +686,14 @@ export const enCA = {
     cancelled: (organizer: string) => `${organizer} cancelled the playdate`,
     /** Share availability, before a time is chosen. */
     pickATime: "Pick a time that works",
+    /** T59 Replies, to the organizer: the friend's first name and their answer, never the reason or the note. */
+    reply: {
+      yes: (friend: string) => `${friend} can come`,
+      no: (friend: string) => `${friend} can't make it`,
+      pick: (friend: string) => `${friend} picked a time`,
+    },
+    /** T59 (KD-21): doesn't say how long is left, because it can arrive a little late; the time is under it. */
+    reminder: "Your playdate is coming up",
   },
   /** T57 (Q11): Account's notifications, for this device only. */
   notifications: {
@@ -695,12 +703,23 @@ export const enCA = {
     turningOn: "Turning on…",
     on: "✓ On for this device",
     turnOff: "Turn off",
+    /** T59 (Q42): for all the parent's devices. */
+    choices: {
+      note: "For all your devices:",
+      newInvites: "New invites",
+      newInvitesNote: "When a friend invites you.",
+      replies: "Replies",
+      repliesNote: "When a friend answers your invite.",
+      reminder: "Remind me before a confirmed playdate",
+      reminders: { off: "Off", hour: "1 hour", day: "1 day" },
+    },
     cant: {
       blocked: "Notifications are blocked for Kindred. Allow them in your browser's or phone's settings, then come back here.",
       needs_home_screen: "On iPhone and iPad, add Kindred to your Home Screen and open it from there. Then you can turn on notifications here.",
       unsupported: "This browser can't show Kindred's notifications.",
     },
     errors: {
+      SETTINGS_INVALID: "That didn't work. Please try again.",
       PUSH_INVALID: "Kindred can't send notifications to this browser.",
       TOO_MANY: "That's a lot of tries. Wait a few minutes and try again.",
       FAILED: "That didn't work. Please try again.",

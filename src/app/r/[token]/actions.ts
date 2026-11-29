@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { notifyReply } from "@/app/notify";
 import { inviteStore } from "@/lib/db/invites";
 import { requireUser } from "@/lib/auth/require-parent";
 import { answerInvite, answerInviteAsInvitee, answerLimiters, parseAnswerForm, TOKEN_PATTERN } from "@/lib/domain/invite-page";
@@ -20,7 +21,7 @@ export async function answerAction(previous: AnswerState, form: FormData): Promi
   const inviteId = String(form.get("inviteId") ?? "");
   const parsed = parseAnswerForm(form);
   if (!parsed.success) return { error: enCA.invite.errors.INVALID_ANSWER };
-  const deps = { store: inviteStore, limiters: answerLimiters };
+  const deps = { store: inviteStore, limiters: answerLimiters, notifyReply };
   const result = inviteId
     ? await answerInviteAsInvitee(deps, inviteId, (await requireUser()).id, parsed.data, new Date())
     : await answerInvite(deps, token, clientAddress(await headers()), parsed.data, new Date());

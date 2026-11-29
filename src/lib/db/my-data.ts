@@ -13,7 +13,7 @@ const answerOf = (a: AnswerRow) =>
 
 export async function myData(parentId: string, now: Date) {
   const db = adminClient();
-  const [profile, children, friends, groups, places, free, devices, planned, received] = await Promise.all([
+  const [profile, children, friends, groups, places, free, devices, choices, reminders, planned, received] = await Promise.all([
     db.from("profiles").select("first_name, created_at").eq("id", parentId).maybeSingle(),
     db.from("children").select("id, first_name, age_label").eq("parent_id", parentId).order("sort"),
     db.from("friends").select("id, parent_name, child_first_name, label, kindred_user_id, created_at, friend_children(child_id)").eq("owner_id", parentId).order("created_at"),
@@ -21,6 +21,8 @@ export async function myData(parentId: string, now: Date) {
     db.from("saved_places").select("name, address, provider_place_id, is_favourite, created_at").eq("owner_id", parentId).order("created_at"),
     db.from("free_statuses").select("child_id, kind, words, until").eq("parent_id", parentId),
     db.from("push_subscriptions").select("created_at").eq("parent_id", parentId).order("created_at"), // never the address or keys
+    db.from("notification_settings").select("new_invites, replies, reminder").eq("parent_id", parentId).maybeSingle(),
+    db.from("reminders_sent").select("starts_at, sent_at").eq("parent_id", parentId).order("sent_at"),
     db
       .from("playdates")
       .select(
@@ -34,7 +36,7 @@ export async function myData(parentId: string, now: Date) {
       .eq("invitee_user_id", parentId)
       .order("created_at"),
   ]);
-  for (const [what, r] of Object.entries({ profile, children, friends, groups, places, free, devices, planned, received })) fail(what, r.error);
+  for (const [what, r] of Object.entries({ profile, children, friends, groups, places, free, devices, choices, reminders, planned, received })) fail(what, r.error);
 
   const kidName = new Map((children.data ?? []).map((c) => [c.id, c.first_name]));
   const friendLabel = new Map((friends.data ?? []).map((f) => [f.id, f.label]));
@@ -54,6 +56,9 @@ export async function myData(parentId: string, now: Date) {
     savedPlaces: (places.data ?? []).map((p) => ({ name: p.name, address: p.address, providerPlaceId: p.provider_place_id, favourite: p.is_favourite, savedAt: p.created_at })),
     freeToPlay: (free.data ?? []).map((s) => ({ child: kidName.get(s.child_id) ?? null, kind: s.kind, words: s.words, until: s.until })),
     notificationDevices: (devices.data ?? []).map((d) => ({ turnedOnAt: d.created_at })),
+    // null until something is changed on Account (the defaults apply).
+    notificationChoices: choices.data && { newInvites: choices.data.new_invites, replies: choices.data.replies, reminder: choices.data.reminder },
+    remindersSent: (reminders.data ?? []).map((r) => ({ playdateStart: r.starts_at, sentAt: r.sent_at })),
     playdatesYouPlanned: (planned.data ?? []).map((p) => ({
       title: p.title,
       mode: p.mode,

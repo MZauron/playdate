@@ -5,7 +5,9 @@ import { isPushOnAction, turnOffPushAction, turnOnPushAction } from "@/app/(app)
 import { Button } from "@/components/Button";
 import { isApple } from "@/components/install/install";
 import { currentSubscription, pushSupported, subscribe } from "@/components/push/browser";
+import type { NotificationSettings } from "@/lib/domain/notification-settings";
 import { enCA } from "@/lib/i18n/en-CA";
+import { NotificationChoices } from "./NotificationChoices";
 
 const t = enCA.notifications;
 
@@ -19,8 +21,11 @@ async function readState(): Promise<NotificationsState> {
   return subscription && (await isPushOnAction(subscription.endpoint)) ? "on" : "off";
 }
 
-/** T57 (Q11): Turn on notifications on Account, for this device only. The browser asks only when the parent taps. */
-export function NotificationsCard({ publicKey }: { publicKey: string }) {
+/**
+ * T57 (Q11): Turn on notifications on Account, for this device only. The browser asks only when the parent taps. Once they're on here,
+ * T59's choices, which are for all the parent's devices.
+ */
+export function NotificationsCard({ publicKey, settings }: { publicKey: string; settings: NotificationSettings }) {
   const [state, setState] = useState<NotificationsState>("checking");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +71,7 @@ export function NotificationsCard({ publicKey }: { publicKey: string }) {
       setState("off");
     });
 
-  return <NotificationsPanel state={state} pending={pending} error={error} onTurnOn={turnOn} onTurnOff={turnOff} />;
+  return <NotificationsPanel state={state} pending={pending} error={error} onTurnOn={turnOn} onTurnOff={turnOff} choices={<NotificationChoices initial={settings} />} />;
 }
 
 export function NotificationsPanel({
@@ -75,12 +80,15 @@ export function NotificationsPanel({
   error,
   onTurnOn,
   onTurnOff,
+  choices,
 }: {
   state: NotificationsState;
   pending: boolean;
   error: string | null;
   onTurnOn: () => void;
   onTurnOff: () => void;
+  /** Shown while notifications are on for this device. */
+  choices?: React.ReactNode;
 }) {
   return (
     <section aria-labelledby="notifications-title" className="flex flex-col gap-3">
@@ -109,6 +117,7 @@ export function NotificationsPanel({
             {t.turnOff}
           </Button>
         )}
+        {state === "on" && choices}
       </div>
     </section>
   );

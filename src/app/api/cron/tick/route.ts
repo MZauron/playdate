@@ -2,9 +2,12 @@
 // idempotent, so a repeated or overlapping call changes nothing more. Logs counts only.
 import { NextResponse } from "next/server";
 import { env } from "@/env";
+import { reminderStore } from "@/lib/db/notification-settings";
 import { cleanupStore, tickStore } from "@/lib/db/tick";
 import { runCleanup } from "@/lib/domain/cleanup";
 import { runMajorityNotices } from "@/lib/domain/majority";
+import { runReminders } from "@/lib/domain/reminders";
+import { pushSender } from "@/lib/integrations/push";
 import { cronAuthorized } from "@/platform/cron-auth";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +17,7 @@ export async function POST(request: Request) {
   const now = new Date();
   const majority = await runMajorityNotices(tickStore, now);
   const cleanup = await runCleanup(cleanupStore, now);
-  console.info(`tick majority_stamped=${majority.stamped} links_removed=${cleanup.linksRemoved} notes_removed=${cleanup.notesRemoved}`);
-  return NextResponse.json({ ok: true, majorityStamped: majority.stamped, ...cleanup });
+  const reminded = await runReminders({ store: reminderStore, sender: pushSender() }, now);
+  console.info(`tick majority_stamped=${majority.stamped} links_removed=${cleanup.linksRemoved} notes_removed=${cleanup.notesRemoved} reminders=${reminded.reminders} sent=${reminded.sent} gone=${reminded.gone} failed=${reminded.failed}`);
+  return NextResponse.json({ ok: true, majorityStamped: majority.stamped, ...cleanup, reminders: reminded.reminders });
 }

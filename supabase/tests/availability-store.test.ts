@@ -87,7 +87,7 @@ describe.skipIf(!apiEnabled)("Share availability against the database", () => {
     const sent = await sendInvite({ store: playdates.playdateStore, limiter: open, notify: () => {}, linkBase: "https://kindred.test", places: fakePlaces }, { id: alex, firstName: "Alex", childFirstName: "Mia" }, { ...base, friendIds: [dev, maya], slots: ["2030-11-18|morning", "2030-11-18|afternoon"] }, NOW);
     if (!sent.ok) throw new Error("expected ok");
     const [devToken, mayaToken] = sent.texts.map((t) => t.body.split("/r/")[1]!);
-    const deps = { store: inviteStore, limiters: { token: open, address: open } };
+    const deps = { store: inviteStore, limiters: { token: open, address: open }, notifyReply: () => {} };
     const pick = (from: string, until: string) => ({ kind: "pick" as const, reason: null, note: null, timeVersion: 1, pickDay: "2030-11-18", pickFrom: from, pickUntil: until });
 
     expect((await page.answerInvite(deps, devToken!, "1.2.3.4", pick("09:30", "11:00"), NOW)).ok).toBe(true);
@@ -119,7 +119,7 @@ describe.skipIf(!apiEnabled)("Share availability against the database", () => {
     const sent = await sendInvite({ store: playdates.playdateStore, limiter: open, notify: () => {}, linkBase: "https://kindred.test", places: fakePlaces }, { id: alex, firstName: "Alex", childFirstName: "Mia" }, { ...base, friendIds: ids, slots: ["2030-11-18|morning", "2030-11-18|afternoon"] }, NOW);
     if (!sent.ok) throw new Error("expected ok");
     const tokens = sent.texts.map((t) => t.body.split("/r/")[1]!);
-    const deps = { store: inviteStore, limiters: { token: open, address: open } };
+    const deps = { store: inviteStore, limiters: { token: open, address: open }, notifyReply: () => {} };
     const pick = (from: string, until: string) => ({ kind: "pick" as const, reason: null, note: null, timeVersion: 1, pickDay: "2030-11-18", pickFrom: from, pickUntil: until });
     await page.answerInvite(deps, tokens[0]!, "1.2.3.4", pick("09:30", "11:00"), NOW);
     await page.answerInvite(deps, tokens[1]!, "1.2.3.4", pick("09:30", "11:00"), NOW);

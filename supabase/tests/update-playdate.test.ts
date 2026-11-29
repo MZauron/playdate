@@ -63,7 +63,7 @@ describe.skipIf(!apiEnabled)("Send update against the database", () => {
   const base = { mode: "set_time", day: "2030-11-18", startTime: "10:00", endTime: "12:00", slots: [] as string[], zone: "America/Toronto", placeName: "High Park", placeAddress: "", savePlace: false, placeId: "", yourName: "Alex", message: "Park?" };
   const deps = () => ({ pages: pages.playdatePageStore, playdates: playdates.playdateStore, apply: playdates.applyPlaydateUpdate, limiter: open, notify: () => {}, linkBase: "https://kindred.test", places: fakePlaces });
   const answer = (token: string, timeVersion: number) =>
-    answerInvite({ store: invites.inviteStore, limiters: { token: open, address: open } }, token, "1.2.3.4", { kind: "yes", reason: null, note: null, timeVersion }, NOW);
+    answerInvite({ store: invites.inviteStore, limiters: { token: open, address: open }, notifyReply: () => {} }, token, "1.2.3.4", { kind: "yes", reason: null, note: null, timeVersion }, NOW);
 
   async function confirmedPlaydate() {
     const alex = await parent("Alex");

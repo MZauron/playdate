@@ -59,7 +59,7 @@ describe.skipIf(!apiEnabled)("invites repository", () => {
     const [devToken, mayaToken] = result.texts.map((t) => t.body.split("/r/")[1]!);
     return { playdateId: result.playdateId, devToken: devToken!, mayaToken: mayaToken! };
   }
-  const deps = () => ({ store: invites.inviteStore, limiters: { token: { hit: () => ({ ok: true as const }) }, address: { hit: () => ({ ok: true as const }) } } });
+  const deps = () => ({ store: invites.inviteStore, limiters: { token: { hit: () => ({ ok: true as const }) }, address: { hit: () => ({ ok: true as const }) } }, notifyReply: () => {} });
 
   it("finds the one invite a token names, with first names and no phone number", async () => {
     const { devToken } = await playdateWithTwoFriends();

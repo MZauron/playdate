@@ -61,7 +61,7 @@ describe.skipIf(!apiEnabled)("playdate page repository", () => {
   }
   const answer = (token: string, kind: "yes" | "no") =>
     invitePage.answerInvite(
-      { store: invites.inviteStore, limiters: { token: { hit: () => ({ ok: true }) }, address: { hit: () => ({ ok: true }) } } },
+      { store: invites.inviteStore, limiters: { token: { hit: () => ({ ok: true }) }, address: { hit: () => ({ ok: true }) } }, notifyReply: () => {} },
       token,
       "1.2.3.4",
       { kind, reason: kind === "no" ? "busy" : null, note: null, timeVersion: 1 },
