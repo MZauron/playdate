@@ -14,6 +14,7 @@ Estimates are session time (1–2 h each).
 - **Feedback round 1 (2026-11-15):** the first tester's notes are bundles D–H under Open tasks. E, F and G are done; D waits for the tester (T26) and staging (T28); H moved into bundle I.
 - **Mock-up round 2 (2026-11-18):** the tester's second mock-up is bundles I–L. I, J and K are done; L's questions are answered (T45 can start, T48 waits on Q6).
 - **Mock-up round 3 (2026-11-19):** the tester's third mock-up is bundles M–O (and more detail for T45); its bigger ideas are Q39–Q43.
+- **What's left (2026-11-29):** M–O are done and Q39–Q43 answered. The open tasks are grouped as bundles P–S; P (notifications, built locally) can start now, Q–S wait for the owner.
 - **Alongside the code:** test the clickable prototype with 5–8 parents (the doc's next step 2). Note what they stumble on in `docs/QUESTIONS.md`.
 
 ## Plan
@@ -110,7 +111,7 @@ Estimates are session time (1–2 h each).
   Done when: planning from a group pre-selects its members; removing a member keeps them as a friend.
 
 ### Phase 3 · Private beta
-- [ ] **T20 Add to Home Screen and Web Push** [laptop] (Q11). Service worker, install prompt after the first playdate, VAPID keys, push on invite, confirmation, update and cancellation only. With it, on Account (Q42): switches for New invites and Replies, and a reminder before each confirmed playdate (Off, 1 hour, 1 day; off by default). Done when: a push arrives on an iPhone with Kindred on the Home Screen and opens the right page.
+- [ ] **T20 Add to Home Screen and Web Push** [laptop] (Q11). **Split into T56–T60 (bundles P and Q, 2026-11-29); ticked with T60.** Service worker, install prompt after the first playdate, VAPID keys, push on invite, confirmation, update and cancellation only. With it, on Account (Q42): switches for New invites and Replies, and a reminder before each confirmed playdate (Off, 1 hour, 1 day; off by default). Done when: a push arrives on an iPhone with Kindred on the Home Screen and opens the right page.
 - [x] **T21 Cancel playdate** [phone] (Q1, KD-15). Done when: cancelling asks first, invites show Cancelled, links say so, text friends get a Text button.
 - [x] **T22 Add to calendar** [phone]. `.ics` on the invite page and the playdate page, only after confirmation. Done when: the event has the final time, place and message, and opens in iPhone and Google calendars.
 - [x] **T23 Clean-up in the cron tick** [phone]. Playdates over for 30 days lose their invite token hashes and notes. Done when: tested and idempotent.
@@ -194,6 +195,27 @@ From the tester's third clickable mock-up (a claude.ai artifact, 2026-11-19). Ne
   Done 2026-11-19. Notes: the fourth tab was already there (T39, Profile, with Delete my account); T54 renames it **Account** (tab and title), and Sign out now asks first ("Sign out of Kindred?", Stay signed in / Sign out). `/profile` still opens it. **Deviation:** Delete my account also stays on the privacy page (T24), where people look for it; the smoke test deletes from the Account tab.
 - [x] **T55 Download my data** [phone] (Q13). On Account, **Download my data** gives a JSON file of what Kindred keeps about the parent: profile, children, friends (names and labels, never hashes), groups, saved places, playdates they organized with the answers, and the answers they gave. Done when: it holds only the signed-in parent's own data and no hash, token or other parent's private data (tested), and the privacy page mentions it.
   Done 2026-11-19. Notes: **Download my data** on Account → `GET /api/my-data` (signed in only, 5 per 10 minutes per parent), a `kindred-my-data-<date>.json` attachment. `src/lib/db/my-data.ts` names every column it reads and scopes each query to the parent's own id: profile, children, friends (name, child, label, on Kindred, which of your kids), groups (with member labels), saved places, Free to play, playdates planned (with each invite's friend label, channel and answer) and invites received (title, organizer's first name, your answer). No hash, token, or account or row id. DB-tested through the local API (`supabase/tests/my-data-store.test.ts`): only the parent's own rows, no secrets. The privacy page mentions it (dated November 19, 2026).
+
+### What's left · bundles P–S (2026-11-29)
+Every open task is in one of these four bundles. Only **P** can start now: it builds Web Push on the laptop (desktop Chrome allows push on `localhost`), so the iPhone check is the only part that has to wait for staging. Each bundle is approved as a group; Claude still makes one branch and PR per task, in order.
+
+**Bundle P · Notifications, built locally** (T20 split; Q11 default; Q44 open, with a default)
+- [ ] **T56 Installable app** [phone]. Real PNG icons (192, 512, maskable, Apple touch icon) in the manifest; a small service worker that caches no private data; after the parent's first playdate, Home offers **Add Kindred to your Home Screen** once (iPhone: the Share → Add to Home Screen steps; Android: the browser's install prompt); never on the invite page. Done when: Chrome's installability check passes on `localhost`, the offer shows once and can be dismissed for good, and the strings are in `en-CA.ts`.
+- [ ] **T57 Push plumbing** [laptop] (local Supabase). `src/lib/integrations/push/` (`index.ts`, `live.ts` with the `web-push` library, `fake.ts`; `PUSH_MODE`), VAPID keys in `src/env.ts` and `.env.example` (private key server only), a migration for `push_subscriptions` (one row per parent and device; RLS on, no client access, service-role functions only, tested), and **Turn on notifications** on Account (asks the browser only when tapped; Turn off removes the device). Done when: subscribing and unsubscribing are tested against the fake and the DB tests, and a test push reaches desktop Chrome on `localhost` in live mode.
+- [ ] **T58 Push on invite, confirmation, update and cancellation** [phone] (Q11 default). The services that already send these send one push each to the Kindred parents it concerns, opening the right page (`/invites/[id]` or `/playdates/[id]`); the organizer's tap is still what starts it (never on its own). The push says who and what in first names only, never the message (KD-05, KD-17). A Kindred friend without push keeps a Share button, so nobody misses an invite (Q11). Expired subscriptions are dropped. Done when: each of the four events is tested against the fake (who gets it, the text, the link), and no push goes to a text friend.
+- [ ] **T59 Notification switches and a reminder** [laptop] (Q42, Q44 default). On Account: **New invites** and **Replies** switches, and **Remind me before a confirmed playdate**: Off, 1 hour, 1 day (Off by default). The cron tick sends due reminders once each (idempotent, tested twice in a row); a migration stores the settings (tested). Done when: each switch stops its pushes (tested) and a reminder is sent once at the chosen time.
+
+**Bundle Q · Staging and the real phones** (waits for the owner: a free Supabase slot and Railway access, see T04)
+- T04 Accounts: Supabase and Railway (above).
+- T28 Links that work away from the home Wi-Fi (bundle D).
+- T26 Why the tester couldn't try the friend's side (bundle D): easier once links work anywhere.
+- [ ] **T60 Push on a real iPhone** [desk] (T20's "done when"). With bundle P on staging: add Kindred to an iPhone's Home Screen, turn on notifications, and get the invite, confirmation, update, cancellation and a reminder, each opening the right page. Done when: all five arrive and open correctly; ticks T20.
+
+**Bundle R · A map in Places** (waits for Q6)
+- T48 A map in Places (bundle L).
+
+**Bundle S · Production** (waits for bundle Q, Q10, Q16 and the owner's privacy review)
+- T25 Production (Phase 3).
 
 ### The owner's list (not tasks for Claude)
 - **Test the prototype** with 5–8 parents, including two group playdates and two friends without the app (doc, next step 2). Ask iPhone parents whether typing a friend's number is OK (Q15).
