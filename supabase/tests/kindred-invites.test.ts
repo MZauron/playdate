@@ -50,7 +50,7 @@ describe.skipIf(!apiEnabled)("invites between Kindred users (T15)", () => {
     const sam = await parent("Sam");
     const f = await friendWithKindred(alex, priya);
     const sent = await sendInvite(
-      { store: playdates.playdateStore, limiter: open, linkBase: "https://kindred.test", places: fakePlaces },
+      { store: playdates.playdateStore, limiter: open, notify: () => {}, linkBase: "https://kindred.test", places: fakePlaces },
       { id: alex, firstName: "Alex", childFirstName: "Mia" },
       { friendIds: [f], mode: "set_time", day: "2030-11-18", startTime: "10:00", endTime: "12:00", slots: [], zone: "America/Toronto", placeName: "Christie Pits", placeAddress: "", savePlace: false, placeId: "", yourName: "Alex", message: "Sunday?" },
       NOW,

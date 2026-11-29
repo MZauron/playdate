@@ -8,6 +8,7 @@ import { linkExpiresAt } from "@/lib/rules/links";
 import { groupPicks } from "@/lib/rules/picks";
 import type { AnswerKind, DeclineReason, ErrorCode, FreeSlot, InviteChannel, PlaydateStatus, Range, TimeMode, Zone } from "@/lib/rules/types";
 import type { Place } from "@/lib/integrations/places/types";
+import type { Notify } from "./playdate-push";
 import { firstWord } from "./playdates";
 
 export type OrganizerInvite = {
@@ -112,7 +113,8 @@ export function familyPicks(p: OrganizerPlaydate) {
 // --- Confirm and send update (KD-01: only this tap confirms) -----------------------------------------------------------------------
 export type ConfirmResult = { ok: true } | { ok: false; code: ErrorCode | "NOT_FOUND" };
 
-export async function confirmPlaydate(store: PlaydatePageStore, organizerId: string, playdateId: string, now: Date, chosen: Range | null = null): Promise<ConfirmResult> {
+/** `notify` (T58) only when this tap confirmed it. */
+export async function confirmPlaydate(store: PlaydatePageStore, notify: Notify, organizerId: string, playdateId: string, now: Date, chosen: Range | null = null): Promise<ConfirmResult> {
   if (!isPlaydateId(playdateId)) return { ok: false, code: "NOT_FOUND" };
   const p = await store.getForOrganizer(organizerId, playdateId);
   if (!p) return { ok: false, code: "NOT_FOUND" };
@@ -132,17 +134,21 @@ export async function confirmPlaydate(store: PlaydatePageStore, organizerId: str
   const final = decision.value;
   const linksExpire = linkExpiresAt({ finalEnd: final.end, setEnd: p.endAt, slots: p.slots, zone: p.timezone });
   const changed = await store.confirm(organizerId, playdateId, { start: final.start, end: final.end, confirmedAt: now, linksExpireAt: linksExpire });
-  return changed ? { ok: true } : { ok: false, code: "NOT_FOUND" };
+  if (!changed) return { ok: false, code: "NOT_FOUND" };
+  notify({ kind: "confirmed", organizerId, playdateId });
+  return { ok: true };
 }
 
 // --- Cancel playdate (KD-15, Q1 default) -------------------------------------------------------------------------------------------
 export type CancelResult = { ok: true } | { ok: false; code: "NOT_FOUND" };
 
-/** Organizer only. Cancelling twice changes nothing; the links then say the playdate was cancelled and take no answer (KD-07). */
-export async function cancelPlaydate(store: PlaydatePageStore, organizerId: string, playdateId: string, now: Date): Promise<CancelResult> {
+/** Organizer only. Cancelling twice changes nothing and sends nothing (T58); the links then say the playdate was cancelled and take no answer (KD-07). */
+export async function cancelPlaydate(store: PlaydatePageStore, notify: Notify, organizerId: string, playdateId: string, now: Date): Promise<CancelResult> {
   if (!isPlaydateId(playdateId)) return { ok: false, code: "NOT_FOUND" };
   const p = await store.getForOrganizer(organizerId, playdateId);
   if (!p) return { ok: false, code: "NOT_FOUND" };
   if (p.status === "cancelled") return { ok: true };
-  return (await store.cancel(organizerId, playdateId, now)) ? { ok: true } : { ok: false, code: "NOT_FOUND" };
+  if (!(await store.cancel(organizerId, playdateId, now))) return { ok: false, code: "NOT_FOUND" };
+  notify({ kind: "cancelled", organizerId, playdateId });
+  return { ok: true };
 }

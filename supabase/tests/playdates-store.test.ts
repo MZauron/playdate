@@ -81,7 +81,7 @@ describe.skipIf(!apiEnabled)("playdates repository", () => {
 
   const send = (organizerId: string, friendIds: string[], extra: Partial<import("@/lib/domain/playdates").PlanFormInput> = {}) =>
     domain.sendInvite(
-      { store: repo.playdateStore, limiter: { hit: () => ({ ok: true }) }, linkBase: "https://kindred.test", places: fakePlaces },
+      { store: repo.playdateStore, limiter: { hit: () => ({ ok: true }) }, notify: () => {}, linkBase: "https://kindred.test", places: fakePlaces },
       { id: organizerId, firstName: "Alex", childFirstName: "Mia" },
       {
         friendIds,

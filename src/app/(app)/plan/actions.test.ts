@@ -18,6 +18,8 @@ vi.mock("@/lib/auth/require-parent", () => ({
   requireParent: async () => ({ user: { id: session, phone: "14165550101" }, profile: { id: session, firstName: "Alex", children: [{ firstName: "Mia", ageLabel: "5" }] } }),
 }));
 vi.mock("@/lib/db/playdates", () => ({ playdateStore: fake.store, listTypedPlaces: async () => [] }));
+const notify = vi.fn();
+vi.mock("@/app/notify", () => ({ notify }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 // T43: Or just say it. The friends list is the session's own; the cookie and the redirect are recorded, not real.
 const remembered: { parentId: string; prefill: unknown }[] = [];
@@ -48,6 +50,7 @@ const plan = (extra: [string, string][] = []) =>
 beforeEach(() => {
   session = ALEX;
   fake.playdates.length = 0;
+  notify.mockClear();
 });
 
 describe("sendInviteAction", () => {
@@ -56,6 +59,7 @@ describe("sendInviteAction", () => {
     expect(state.errors).toEqual({});
     expect(state.sent?.texts.map((t) => t.name)).toEqual(["Dev"]);
     expect(fake.playdates.map((p) => [p.organizerId, p.title])).toEqual([[ALEX, "Playdate: Mia & Arjun"]]);
+    expect(notify.mock.calls).toEqual([[{ kind: "invite", organizerId: ALEX, playdateId: state.sent?.playdateId, friendIds: [DEV] }]]); // T58
   });
 
   it("cannot invite another parent's friend, even by id", async () => {
@@ -63,6 +67,7 @@ describe("sendInviteAction", () => {
     const state = await sendInviteAction({ errors: {} }, plan());
     expect(state.errors).toEqual({ invitees: "Choose at least one family to invite." });
     expect(fake.playdates).toHaveLength(0);
+    expect(notify).not.toHaveBeenCalled();
   });
 
   it("puts each message under its field; start and end errors under When", async () => {

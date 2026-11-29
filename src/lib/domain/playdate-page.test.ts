@@ -92,28 +92,28 @@ describe("pageView (KD-08, KD-09)", () => {
 describe("confirmPlaydate (KD-01, KD-09)", () => {
   it("refuses with no yes (CONFIRM_NEEDS_YES), and changes nothing", async () => {
     const { s, confirms } = store(playdate([invite("1", "Dev", "Arjun's dad", busy), invite("2", "Maya", "Lily's parent")]));
-    expect(await confirmPlaydate(s, ALEX, ID, NOW)).toEqual({ ok: false, code: "CONFIRM_NEEDS_YES" });
+    expect(await confirmPlaydate(s, () => {}, ALEX, ID, NOW)).toEqual({ ok: false, code: "CONFIRM_NEEDS_YES" });
     expect(confirms).toEqual([]);
   });
 
   it("sets the set time as the final time, the confirmation moment, and the links' expiry (KD-14)", async () => {
     const { s, confirms } = store(playdate([invite("1", "Dev", "Arjun's dad", yes)]));
-    expect(await confirmPlaydate(s, ALEX, ID, NOW)).toEqual({ ok: true });
+    expect(await confirmPlaydate(s, () => {}, ALEX, ID, NOW)).toEqual({ ok: true });
     expect(confirms).toEqual([{ start: at("2026-11-16", 10, 0, ZONE), end: at("2026-11-16", 12, 0, ZONE), confirmedAt: NOW, linksExpireAt: at("2026-11-17", 0, 0, ZONE) }]);
   });
 
   it("another parent's playdate, or a malformed id, is not found", async () => {
     const { s, confirms } = store(playdate([invite("1", "Dev", "Arjun's dad", yes)]));
-    expect(await confirmPlaydate(s, SAM, ID, NOW)).toEqual({ ok: false, code: "NOT_FOUND" });
-    expect(await confirmPlaydate(s, ALEX, "not-an-id", NOW)).toEqual({ ok: false, code: "NOT_FOUND" });
+    expect(await confirmPlaydate(s, () => {}, SAM, ID, NOW)).toEqual({ ok: false, code: "NOT_FOUND" });
+    expect(await confirmPlaydate(s, () => {}, ALEX, "not-an-id", NOW)).toEqual({ ok: false, code: "NOT_FOUND" });
     expect(confirms).toEqual([]);
   });
 
   it("refuses a cancelled playdate, and leaves a confirmed one as it is", async () => {
     const cancelled = store(playdate([invite("1", "Dev", "Arjun's dad", yes)], { status: "cancelled" }));
-    expect(await confirmPlaydate(cancelled.s, ALEX, ID, NOW)).toEqual({ ok: false, code: "PLAYDATE_CANCELLED" });
+    expect(await confirmPlaydate(cancelled.s, () => {}, ALEX, ID, NOW)).toEqual({ ok: false, code: "PLAYDATE_CANCELLED" });
     const confirmed = store(playdate([invite("1", "Dev", "Arjun's dad", yes)], { status: "confirmed" }));
-    expect(await confirmPlaydate(confirmed.s, ALEX, ID, NOW)).toEqual({ ok: true });
+    expect(await confirmPlaydate(confirmed.s, () => {}, ALEX, ID, NOW)).toEqual({ ok: true });
     expect(confirmed.confirms).toEqual([]);
   });
 });
@@ -142,16 +142,16 @@ describe("cancelPlaydate (KD-15, Q1 default)", () => {
   it("cancels the organizer's own playdate, confirmed or not", async () => {
     for (const status of ["collecting", "confirmed"] as const) {
       const { s, cancels } = store(playdate([invite("1", "Dev", "Arjun's dad", yes)], { status }));
-      expect(await cancelPlaydate(s, ALEX, ID, NOW)).toEqual({ ok: true });
+      expect(await cancelPlaydate(s, () => {}, ALEX, ID, NOW)).toEqual({ ok: true });
       expect(cancels).toEqual([NOW]);
     }
   });
   it("another parent's playdate or a malformed id is not found; cancelling twice changes nothing", async () => {
     const { s, cancels } = store(playdate([]));
-    expect(await cancelPlaydate(s, SAM, ID, NOW)).toEqual({ ok: false, code: "NOT_FOUND" });
-    expect(await cancelPlaydate(s, ALEX, "x", NOW)).toEqual({ ok: false, code: "NOT_FOUND" });
+    expect(await cancelPlaydate(s, () => {}, SAM, ID, NOW)).toEqual({ ok: false, code: "NOT_FOUND" });
+    expect(await cancelPlaydate(s, () => {}, ALEX, "x", NOW)).toEqual({ ok: false, code: "NOT_FOUND" });
     const done = store(playdate([], { status: "cancelled" }));
-    expect(await cancelPlaydate(done.s, ALEX, ID, NOW)).toEqual({ ok: true });
+    expect(await cancelPlaydate(done.s, () => {}, ALEX, ID, NOW)).toEqual({ ok: true });
     expect([...cancels, ...done.cancels]).toEqual([]);
   });
   it("gives every family a Text button saying it's off, with the day", () => {
@@ -185,19 +185,19 @@ describe("confirming availability (T14, KD-09, KD-11)", () => {
 
   it("confirms the tapped suggestion as the final time, with the links until it ends + 12 h", async () => {
     const { s, confirms } = store(three());
-    expect(await confirmPlaydate(s, ALEX, ID, NOW, a)).toEqual({ ok: true });
+    expect(await confirmPlaydate(s, () => {}, ALEX, ID, NOW, a)).toEqual({ ok: true });
     expect(confirms).toEqual([{ start: a.start, end: a.end, confirmedAt: NOW, linksExpireAt: at(MON, 23, 0, ZONE) }]);
   });
 
   it("refuses with nothing chosen (CONFIRM_NEEDS_TIME), and an own range outside the free slots", async () => {
     const { s, confirms } = store(three());
-    expect(await confirmPlaydate(s, ALEX, ID, NOW, null)).toEqual({ ok: false, code: "CONFIRM_NEEDS_TIME" });
-    expect(await confirmPlaydate(s, ALEX, ID, NOW, r(12, 0, 13, 0))).toEqual({ ok: false, code: "PICK_OUTSIDE_FREE_SLOT" });
+    expect(await confirmPlaydate(s, () => {}, ALEX, ID, NOW, null)).toEqual({ ok: false, code: "CONFIRM_NEEDS_TIME" });
+    expect(await confirmPlaydate(s, () => {}, ALEX, ID, NOW, r(12, 0, 13, 0))).toEqual({ ok: false, code: "PICK_OUTSIDE_FREE_SLOT" });
     expect(confirms).toEqual([]);
   });
 
   it("accepts the organizer's own range inside a free slot (KD-09e)", async () => {
     const { s } = store(three());
-    expect(await confirmPlaydate(s, ALEX, ID, NOW, r(14, 0, 15, 30))).toEqual({ ok: true });
+    expect(await confirmPlaydate(s, () => {}, ALEX, ID, NOW, r(14, 0, 15, 30))).toEqual({ ok: true });
   });
 });

@@ -10,6 +10,7 @@ import { checkChildren, checkPlan, playdateTitle, type PlanTime } from "@/lib/ru
 import { at } from "@/lib/rules/time";
 import type { DaySlot, ErrorCode, FreeSlot, InviteChannel, Zone } from "@/lib/rules/types";
 import { inviteLink, newInviteToken } from "./invite-token";
+import type { Notify } from "./playdate-push";
 import { textBody } from "./text-message";
 
 export const NAME_MAX = 40;
@@ -156,6 +157,8 @@ export type SendDeps = {
   /** Checks that a selected place exists (the id comes from the browser). */
   places: Pick<Places, "details">;
   limiter: RateLimiter;
+  /** T58: called once the invites exist. */
+  notify: Notify;
   linkBase: string;
   newToken?: () => { token: string; tokenHash: string };
 };
@@ -291,7 +294,9 @@ export async function sendInvite(deps: SendDeps, organizer: Organizer, input: Pl
   if (yourName !== organizer.firstName) await deps.store.setFirstName(organizer.id, yourName);
   if (input.savePlace && placeName && placeAddress) await deps.store.saveTypedPlace(organizer.id, placeName, placeAddress);
 
-  // Q11 default: a Kindred friend has no push yet (Phase 3), so they get a Text button too and nobody misses the invite.
+  deps.notify({ kind: "invite", organizerId: organizer.id, playdateId, friendIds: friends.map((f) => f.id) });
+
+  // Q11 default: a Kindred friend may have no notifications (T58), so they keep a Share button too and nobody misses the invite.
   const texts = links.map(({ friend, token }) => ({
     friendId: friend.id,
     name: firstWord(friend.parentName),

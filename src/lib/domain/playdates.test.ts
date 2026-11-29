@@ -30,6 +30,7 @@ function world() {
   const deps: SendDeps = {
     store: fake.store,
     limiter: { hit: () => (++hits > 100 ? { ok: false, retryAfterSeconds: 60 } : { ok: true }) },
+    notify: () => {},
     linkBase: "https://kindred.test",
     places: fakePlaces,
     newToken: () => {

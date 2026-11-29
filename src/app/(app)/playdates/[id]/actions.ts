@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { notify } from "@/app/notify";
 import { requireParent } from "@/lib/auth/require-parent";
 import { getCurrentUser, sessionClient } from "@/lib/auth/supabase-server";
 import { playdatePageStore } from "@/lib/db/playdate-page";
@@ -20,7 +21,7 @@ export async function confirmAction(_previous: ConfirmState, form: FormData): Pr
   };
   const start = instant("chosenStart");
   const end = instant("chosenEnd");
-  const result = await confirmPlaydate(playdatePageStore, user.id, playdateId, new Date(), start && end ? { start, end } : null);
+  const result = await confirmPlaydate(playdatePageStore, notify, user.id, playdateId, new Date(), start && end ? { start, end } : null);
   if (isPlaydateId(playdateId)) revalidatePath(`/playdates/${playdateId}`);
   revalidatePath("/");
   if (!result.ok) return { error: enCA.playdate.errors[result.code as keyof typeof enCA.playdate.errors] ?? enCA.somethingWentWrong };
@@ -32,7 +33,7 @@ export async function confirmAction(_previous: ConfirmState, form: FormData): Pr
 export async function cancelAction(_previous: ConfirmState, form: FormData): Promise<ConfirmState> {
   const { user } = await requireParent();
   const playdateId = String(form.get("playdateId") ?? "");
-  const result = await cancelPlaydate(playdatePageStore, user.id, playdateId, new Date());
+  const result = await cancelPlaydate(playdatePageStore, notify, user.id, playdateId, new Date());
   if (isPlaydateId(playdateId)) revalidatePath(`/playdates/${playdateId}`);
   revalidatePath("/");
   if (!result.ok) return { error: enCA.playdate.errors.NOT_FOUND };
