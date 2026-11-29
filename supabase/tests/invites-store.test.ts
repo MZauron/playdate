@@ -50,7 +50,7 @@ describe.skipIf(!apiEnabled)("invites repository", () => {
     const dev = await friend(alex, "Arjun");
     const maya = await friend(alex, "Lily");
     const result = await sendInvite(
-      { store: playdates.playdateStore, limiter: { hit: () => ({ ok: true }) }, linkBase: "https://kindred.test", places: fakePlaces },
+      { store: playdates.playdateStore, limiter: { hit: () => ({ ok: true }) }, notify: () => {}, linkBase: "https://kindred.test", places: fakePlaces },
       { id: alex, firstName: "Alex", childFirstName: "Mia" },
       { friendIds: [dev, maya], mode: "set_time", day: "2030-11-18", startTime: "10:00", endTime: "12:00", slots: [], zone: "America/Toronto", placeName: "Riverdale Park", placeAddress: "373 Broadview Ave", savePlace: false, placeId: "", yourName: "Alex", message: "Park?" },
       NOW,

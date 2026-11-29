@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { notify } from "@/app/notify";
 import { env } from "@/env";
 import { requireParent } from "@/lib/auth/require-parent";
 import { listFriends } from "@/lib/db/friends";
@@ -29,7 +30,7 @@ function errorMessages(errors: readonly PlanError[]): Record<string, string> {
 export async function sendInviteAction(_previous: SendInviteState, form: FormData): Promise<SendInviteState> {
   const { user, profile } = await requireParent(); // the organizer is the signed-in parent, whatever the form says
   const result = await sendInvite(
-    { store: playdateStore, places: places(), limiter: playdatesLimiter, linkBase: env.PUBLIC_LINK_BASE },
+    { store: playdateStore, places: places(), limiter: playdatesLimiter, notify, linkBase: env.PUBLIC_LINK_BASE },
     { id: user.id, firstName: profile.firstName, childFirstName: profile.children[0]?.firstName ?? "", children: profile.children }, // T41: who it is for
     parsePlanForm(form),
     new Date(),

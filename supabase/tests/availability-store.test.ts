@@ -49,7 +49,7 @@ describe.skipIf(!apiEnabled)("Share availability against the database", () => {
   it("Send writes the slots with the playdate, no start or end, and links until the last slot + 12 h", async () => {
     const alex = await parent();
     const f = await friend(alex);
-    const sent = await sendInvite({ store: playdates.playdateStore, limiter: open, linkBase: "https://kindred.test", places: fakePlaces }, { id: alex, firstName: "Alex", childFirstName: "Mia" }, { ...base, friendIds: [f], slots: ["2030-11-18|morning", "2030-11-20|evening"] }, NOW);
+    const sent = await sendInvite({ store: playdates.playdateStore, limiter: open, notify: () => {}, linkBase: "https://kindred.test", places: fakePlaces }, { id: alex, firstName: "Alex", childFirstName: "Mia" }, { ...base, friendIds: [f], slots: ["2030-11-18|morning", "2030-11-20|evening"] }, NOW);
     if (!sent.ok) throw new Error(JSON.stringify(sent.errors));
     expect(await slotsOf(sent.playdateId)).toEqual([{ day: "2030-11-18", slot: "morning" }, { day: "2030-11-20", slot: "evening" }]);
     expect(await q("select mode, start_at, end_at, links_expire_at from playdates where id = $1", [sent.playdateId])).toEqual([
@@ -62,9 +62,9 @@ describe.skipIf(!apiEnabled)("Share availability against the database", () => {
     const alex = await parent();
     const f = await friend(alex);
     const org = { id: alex, firstName: "Alex", childFirstName: "Mia" };
-    const sent = await sendInvite({ store: playdates.playdateStore, limiter: open, linkBase: "https://kindred.test", places: fakePlaces }, org, { ...base, friendIds: [f], slots: ["2030-11-18|morning"] }, NOW);
+    const sent = await sendInvite({ store: playdates.playdateStore, limiter: open, notify: () => {}, linkBase: "https://kindred.test", places: fakePlaces }, org, { ...base, friendIds: [f], slots: ["2030-11-18|morning"] }, NOW);
     if (!sent.ok) throw new Error("expected ok");
-    const deps = { pages: pages.playdatePageStore, playdates: playdates.playdateStore, apply: playdates.applyPlaydateUpdate, limiter: open, linkBase: "https://kindred.test", places: fakePlaces };
+    const deps = { pages: pages.playdatePageStore, playdates: playdates.playdateStore, apply: playdates.applyPlaydateUpdate, limiter: open, notify: () => {}, linkBase: "https://kindred.test", places: fakePlaces };
 
     await sendUpdate(deps, org, sent.playdateId, { ...base, friendIds: [f], slots: ["2030-11-19|afternoon", "2030-11-18|morning"] }, NOW);
     expect(await slotsOf(sent.playdateId)).toEqual([{ day: "2030-11-18", slot: "morning" }, { day: "2030-11-19", slot: "afternoon" }]);
@@ -84,7 +84,7 @@ describe.skipIf(!apiEnabled)("Share availability against the database", () => {
       `insert into friends (owner_id, parent_name, child_first_name, label, phone_hash) values ($1, 'Maya Chen', 'Lily', 'Lily''s parent', $2) returning id`,
       [alex, `h-${randomUUID()}`],
     ))[0]!.id;
-    const sent = await sendInvite({ store: playdates.playdateStore, limiter: open, linkBase: "https://kindred.test", places: fakePlaces }, { id: alex, firstName: "Alex", childFirstName: "Mia" }, { ...base, friendIds: [dev, maya], slots: ["2030-11-18|morning", "2030-11-18|afternoon"] }, NOW);
+    const sent = await sendInvite({ store: playdates.playdateStore, limiter: open, notify: () => {}, linkBase: "https://kindred.test", places: fakePlaces }, { id: alex, firstName: "Alex", childFirstName: "Mia" }, { ...base, friendIds: [dev, maya], slots: ["2030-11-18|morning", "2030-11-18|afternoon"] }, NOW);
     if (!sent.ok) throw new Error("expected ok");
     const [devToken, mayaToken] = sent.texts.map((t) => t.body.split("/r/")[1]!);
     const deps = { store: inviteStore, limiters: { token: open, address: open } };
@@ -116,7 +116,7 @@ describe.skipIf(!apiEnabled)("Share availability against the database", () => {
     const page = await import("@/lib/domain/invite-page");
     const alex = await parent();
     const ids = [await friend(alex), await friend(alex), await friend(alex)];
-    const sent = await sendInvite({ store: playdates.playdateStore, limiter: open, linkBase: "https://kindred.test", places: fakePlaces }, { id: alex, firstName: "Alex", childFirstName: "Mia" }, { ...base, friendIds: ids, slots: ["2030-11-18|morning", "2030-11-18|afternoon"] }, NOW);
+    const sent = await sendInvite({ store: playdates.playdateStore, limiter: open, notify: () => {}, linkBase: "https://kindred.test", places: fakePlaces }, { id: alex, firstName: "Alex", childFirstName: "Mia" }, { ...base, friendIds: ids, slots: ["2030-11-18|morning", "2030-11-18|afternoon"] }, NOW);
     if (!sent.ok) throw new Error("expected ok");
     const tokens = sent.texts.map((t) => t.body.split("/r/")[1]!);
     const deps = { store: inviteStore, limiters: { token: open, address: open } };
@@ -136,7 +136,7 @@ describe.skipIf(!apiEnabled)("Share availability against the database", () => {
     expect(homeNotices(organizerView!)).toHaveLength(1);
 
     const chosen = { start: new Date("2030-11-18T14:30:00Z"), end: new Date("2030-11-18T16:00:00Z") }; // 9:30–11:00 Toronto
-    expect(await confirmPlaydate(pages.playdatePageStore, alex, sent.playdateId, NOW, chosen)).toEqual({ ok: true });
+    expect(await confirmPlaydate(pages.playdatePageStore, () => {}, alex, sent.playdateId, NOW, chosen)).toEqual({ ok: true });
     expect(await q("select status, final_start_at, final_end_at, links_expire_at from playdates where id = $1", [sent.playdateId])).toEqual([
       { status: "confirmed", final_start_at: chosen.start, final_end_at: chosen.end, links_expire_at: new Date("2030-11-19T04:00:00Z") },
     ]);

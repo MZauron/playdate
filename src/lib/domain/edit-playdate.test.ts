@@ -76,6 +76,7 @@ function world(p: OrganizerPlaydate = playdate()) {
     playdates,
     apply: async (_o, _id, u) => void applied.push(u),
     limiter: { hit: () => ({ ok: true }) },
+    notify: () => {},
     linkBase: "https://kindred.test",
     places: fakePlaces,
     newToken: () => {

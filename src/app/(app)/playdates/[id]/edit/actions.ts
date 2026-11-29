@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { notify } from "@/app/notify";
 import { env } from "@/env";
 import { requireParent } from "@/lib/auth/require-parent";
 import { playdatePageStore } from "@/lib/db/playdate-page";
@@ -17,7 +18,7 @@ export async function sendUpdateAction(_previous: SendInviteState, form: FormDat
   const { user, profile } = await requireParent();
   const playdateId = String(form.get("playdateId") ?? "");
   const result = await sendUpdate(
-    { pages: playdatePageStore, places: places(), playdates: playdateStore, apply: applyPlaydateUpdate, limiter: updatesLimiter, linkBase: env.PUBLIC_LINK_BASE },
+    { pages: playdatePageStore, places: places(), playdates: playdateStore, apply: applyPlaydateUpdate, limiter: updatesLimiter, notify, linkBase: env.PUBLIC_LINK_BASE },
     { id: user.id, firstName: profile.firstName, childFirstName: profile.children[0]?.firstName ?? "", children: profile.children }, // T41: who it is for
     playdateId,
     parsePlanForm(form),

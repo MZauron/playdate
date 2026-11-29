@@ -70,7 +70,7 @@ describe.skipIf(!apiEnabled)("searched places through the repositories (T17)", (
     const alex = await parent("Alex");
     const dev = await friend(alex);
     const sent = await domain.sendInvite(
-      { store: playdates.playdateStore, limiter: open, linkBase: "https://kindred.test", places: fakePlaces },
+      { store: playdates.playdateStore, limiter: open, notify: () => {}, linkBase: "https://kindred.test", places: fakePlaces },
       { id: alex, firstName: "Alex", childFirstName: "Mia" },
       { ...form, friendIds: [dev], placeId: "fake-high-park" },
       NOW,
@@ -91,7 +91,7 @@ describe.skipIf(!apiEnabled)("searched places through the repositories (T17)", (
 
     // Change place → Riverdale Farm: Updated, still only an id.
     const updated = await edit.sendUpdate(
-      { pages: pages.playdatePageStore, playdates: playdates.playdateStore, apply: playdates.applyPlaydateUpdate, limiter: open, linkBase: "https://kindred.test", places: fakePlaces },
+      { pages: pages.playdatePageStore, playdates: playdates.playdateStore, apply: playdates.applyPlaydateUpdate, limiter: open, notify: () => {}, linkBase: "https://kindred.test", places: fakePlaces },
       { id: alex, firstName: "Alex", childFirstName: "Mia" },
       sent.playdateId,
       { ...form, friendIds: [dev], placeId: "fake-riverdale-farm" },
@@ -102,7 +102,7 @@ describe.skipIf(!apiEnabled)("searched places through the repositories (T17)", (
 
     // Back to a typed place: the id goes, the typed name and address are stored.
     await edit.sendUpdate(
-      { pages: pages.playdatePageStore, playdates: playdates.playdateStore, apply: playdates.applyPlaydateUpdate, limiter: open, linkBase: "https://kindred.test", places: fakePlaces },
+      { pages: pages.playdatePageStore, playdates: playdates.playdateStore, apply: playdates.applyPlaydateUpdate, limiter: open, notify: () => {}, linkBase: "https://kindred.test", places: fakePlaces },
       { id: alex, firstName: "Alex", childFirstName: "Mia" },
       sent.playdateId,
       { ...form, friendIds: [dev], placeId: "", placeName: "Our place", placeAddress: "1 Home St" },

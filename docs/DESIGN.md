@@ -56,7 +56,7 @@ flowchart TB
 | Push notifications | Web Push for parents who turned it on from Account, per device (T57; on iPhone, Kindred must be on the Home Screen first); otherwise updates show in the app | iPhone needs iOS 16.4+ and Home Screen install (Q11). |
 | Add to calendar | `.ics` download on the invite page and in the app | Works on every phone. |
 | App Store / TestFlight | A URL; "Add to Home Screen" card on Home after the first playdate, until it is put away (T56) | A native wrapper can come later if parents ask (Q15). |
-| Friends with the app get the invite in the app | Friends with Kindred see it on their Home; if they have no push, the organizer also gets a **Text** button for them (Q11 default) | A web app can't reach them otherwise. Same invite page for everyone. |
+| Friends with the app get the invite in the app | Friends with Kindred see it on their Home, and as a notification if they turned it on (T58); the organizer keeps a **Share** button for every one of them, so nobody misses an invite (Q11 default) | A web app can't reach them otherwise. Same invite page for everyone. |
 
 ## Repo layout
 See `CLAUDE.md` "Layout". The parent app lives under `src/app/(auth)` and `src/app/(app)`; the invite page under `src/app/r/[token]`; rules in `src/lib/rules`; repositories in `src/lib/db`; services in `src/lib/domain`; strings in `src/lib/i18n/en-CA.ts`.

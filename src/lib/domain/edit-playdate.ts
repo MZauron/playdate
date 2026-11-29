@@ -11,6 +11,7 @@ import type { FreeSlot, InviteChannel, InviteLabel, PlaydateStatus, TimeMode } f
 import { inviteLink, newInviteToken } from "./invite-token";
 import { isPlaydateId, type OrganizerPlaydate, type PlaydatePageStore } from "./playdate-page";
 import { checkPlanForm, checkSelectedPlace, chosenChildren, firstWord, MAX_INVITEES, type NewInvite, type Organizer, type PlanError, type PlanFormInput, type PlaydateStore, type TextToSend } from "./playdates";
+import type { Notify } from "./playdate-push";
 import { textBody } from "./text-message";
 
 export type PlaydateUpdate = {
@@ -44,6 +45,8 @@ export type UpdateDeps = {
   playdates: PlaydateStore;
   apply: ApplyUpdate;
   limiter: RateLimiter;
+  /** T58: called once the change is saved. */
+  notify: Notify;
   linkBase: string;
   newToken?: () => { token: string; tokenHash: string };
 };
@@ -167,6 +170,9 @@ export async function sendUpdate(deps: UpdateDeps, organizer: Organizer, playdat
 
   // Text buttons: families who stay get the update sentence; families just added get the invite with their own new link.
   const kind = edit.timeChanged ? "new_time" : "updated";
+  const friendIds = added.map(({ friend }) => friend.id);
+  deps.notify({ kind, organizerId: organizer.id, playdateId, friendIds });
+  if (friendIds.length) deps.notify({ kind: "invite", organizerId: organizer.id, playdateId, friendIds });
   const shownStart = staysConfirmed && p.finalStartAt ? p.finalStartAt : plan.time.start;
   const shownEnd = staysConfirmed && p.finalEndAt ? p.finalEndAt : plan.time.end;
   const sentence = updateSentence(kind, shownStart, shownEnd, zone, selected.shownName ?? placeName);

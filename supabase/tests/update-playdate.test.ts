@@ -61,7 +61,7 @@ describe.skipIf(!apiEnabled)("Send update against the database", () => {
   const NOW = new Date("2030-11-01T12:00:00Z");
   const open = { hit: () => ({ ok: true as const }) };
   const base = { mode: "set_time", day: "2030-11-18", startTime: "10:00", endTime: "12:00", slots: [] as string[], zone: "America/Toronto", placeName: "High Park", placeAddress: "", savePlace: false, placeId: "", yourName: "Alex", message: "Park?" };
-  const deps = () => ({ pages: pages.playdatePageStore, playdates: playdates.playdateStore, apply: playdates.applyPlaydateUpdate, limiter: open, linkBase: "https://kindred.test", places: fakePlaces });
+  const deps = () => ({ pages: pages.playdatePageStore, playdates: playdates.playdateStore, apply: playdates.applyPlaydateUpdate, limiter: open, notify: () => {}, linkBase: "https://kindred.test", places: fakePlaces });
   const answer = (token: string, timeVersion: number) =>
     answerInvite({ store: invites.inviteStore, limiters: { token: open, address: open } }, token, "1.2.3.4", { kind: "yes", reason: null, note: null, timeVersion }, NOW);
 
@@ -69,11 +69,11 @@ describe.skipIf(!apiEnabled)("Send update against the database", () => {
     const alex = await parent("Alex");
     const [f1, f2, f3] = [await friend(alex, "Arjun"), await friend(alex, "Lily"), await friend(alex, "Zoe")];
     const org = { id: alex, firstName: "Alex", childFirstName: "Mia" };
-    const sent = await sendInvite({ store: playdates.playdateStore, limiter: open, linkBase: "https://kindred.test", places: fakePlaces }, org, { friendIds: [f1!, f2!], ...base }, NOW);
+    const sent = await sendInvite({ store: playdates.playdateStore, limiter: open, notify: () => {}, linkBase: "https://kindred.test", places: fakePlaces }, org, { friendIds: [f1!, f2!], ...base }, NOW);
     if (!sent.ok) throw new Error(JSON.stringify(sent.errors));
     const token = sent.texts[0]!.body.split("/r/")[1]!;
     await answer(token, 1);
-    expect(await confirmPlaydate(pages.playdatePageStore, alex, sent.playdateId, NOW)).toEqual({ ok: true });
+    expect(await confirmPlaydate(pages.playdatePageStore, () => {}, alex, sent.playdateId, NOW)).toEqual({ ok: true });
     return { alex, org, f1: f1!, f2: f2!, f3: f3!, id: sent.playdateId, token };
   }
   const rows = (id: string) =>

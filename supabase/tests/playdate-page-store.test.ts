@@ -51,7 +51,7 @@ describe.skipIf(!apiEnabled)("playdate page repository", () => {
     const alex = await parent("Alex");
     const arjun = await friend(alex, "Arjun");
     const result = await sendInvite(
-      { store: playdates.playdateStore, limiter: { hit: () => ({ ok: true }) }, linkBase: "https://kindred.test", places: fakePlaces },
+      { store: playdates.playdateStore, limiter: { hit: () => ({ ok: true }) }, notify: () => {}, linkBase: "https://kindred.test", places: fakePlaces },
       { id: alex, firstName: "Alex", childFirstName: "Mia" },
       { friendIds: [arjun], mode: "set_time", day: "2030-11-18", startTime: "10:00", endTime: "12:00", slots: [], zone: "America/Toronto", placeName: "High Park", placeAddress: "", savePlace: false, placeId: "", yourName: "Alex", message: "Park?" },
       NOW,
@@ -80,9 +80,9 @@ describe.skipIf(!apiEnabled)("playdate page repository", () => {
   it("refuses to confirm with no yes, then confirms after one and moves to Upcoming on Home", async () => {
     const { alex, playdateId, token } = await sent();
     await answer(token, "no");
-    expect(await domain.confirmPlaydate(page.playdatePageStore, alex, playdateId, NOW)).toEqual({ ok: false, code: "CONFIRM_NEEDS_YES" });
+    expect(await domain.confirmPlaydate(page.playdatePageStore, () => {}, alex, playdateId, NOW)).toEqual({ ok: false, code: "CONFIRM_NEEDS_YES" });
     await answer(token, "yes");
-    expect(await domain.confirmPlaydate(page.playdatePageStore, alex, playdateId, NOW)).toEqual({ ok: true });
+    expect(await domain.confirmPlaydate(page.playdatePageStore, () => {}, alex, playdateId, NOW)).toEqual({ ok: true });
 
     const [row] = await q<{ status: string; final_start_at: Date; final_end_at: Date; confirmed_at: Date; links_expire_at: Date }>(
       "select status, final_start_at, final_end_at, confirmed_at, links_expire_at from playdates where id = $1",
@@ -105,15 +105,15 @@ describe.skipIf(!apiEnabled)("playdate page repository", () => {
     const { playdateId, token } = await sent();
     const sam = await parent("Sam");
     await answer(token, "yes");
-    expect(await domain.confirmPlaydate(page.playdatePageStore, sam, playdateId, NOW)).toEqual({ ok: false, code: "NOT_FOUND" });
+    expect(await domain.confirmPlaydate(page.playdatePageStore, () => {}, sam, playdateId, NOW)).toEqual({ ok: false, code: "NOT_FOUND" });
     expect(await q("select status from playdates where id = $1", [playdateId])).toEqual([{ status: "collecting" }]);
   });
 
   it("cancel: organizer only, the schema's check holds, Home drops it, and the link takes no answer", async () => {
     const { alex, playdateId, token } = await sent();
     const sam = await parent("Sam");
-    expect(await domain.cancelPlaydate(page.playdatePageStore, sam, playdateId, NOW)).toEqual({ ok: false, code: "NOT_FOUND" });
-    expect(await domain.cancelPlaydate(page.playdatePageStore, alex, playdateId, NOW)).toEqual({ ok: true });
+    expect(await domain.cancelPlaydate(page.playdatePageStore, () => {}, sam, playdateId, NOW)).toEqual({ ok: false, code: "NOT_FOUND" });
+    expect(await domain.cancelPlaydate(page.playdatePageStore, () => {}, alex, playdateId, NOW)).toEqual({ ok: true });
     expect(await q("select status, cancelled_at from playdates where id = $1", [playdateId])).toEqual([{ status: "cancelled", cancelled_at: NOW }]);
     expect((await playdates.listHomePlaydates(alex, NOW)).map((h) => h.id)).not.toContain(playdateId);
     expect((await invitePage.loadInvite(invites.inviteStore, token, NOW))?.state).toBe("cancelled");

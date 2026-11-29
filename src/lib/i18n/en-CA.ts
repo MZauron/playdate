@@ -677,6 +677,16 @@ export const enCA = {
     signOutYes: "Sign out",
     signOutKeep: "Stay signed in",
   },
+  /** T58: notifications about a playdate. The organizer's first name here; the children's first names and the time under it (KD-17). */
+  push: {
+    invite: (organizer: string) => `${organizer} invited you to a playdate`,
+    confirmed: (organizer: string) => `${organizer} confirmed the playdate 🎉`,
+    updated: (organizer: string) => `${organizer} updated the playdate`,
+    new_time: (organizer: string) => `${organizer} changed the time. Please answer again.`,
+    cancelled: (organizer: string) => `${organizer} cancelled the playdate`,
+    /** Share availability, before a time is chosen. */
+    pickATime: "Pick a time that works",
+  },
   /** T57 (Q11): Account's notifications, for this device only. */
   notifications: {
     title: "Notifications",
