@@ -43,6 +43,8 @@ export type HomeViewProps = {
   chosen?: Readonly<Record<string, { start: Date; end: Date }>>;
   /** T51: places of the parent's past playdates, each place once, with Plan here. */
   recentPlaces?: readonly RecentPlace[];
+  /** T56: the offer to add Kindred to the Home Screen; shown once the parent has a playdate of their own. */
+  install?: React.ReactNode;
 };
 
 export type HomeFreeFriend = {
@@ -52,7 +54,7 @@ export type HomeFreeFriend = {
 };
 
 // T37 (Q29): Home in the tester's mock-up look. What is on Home and its order are still KD-13 (src/lib/rules/home.ts).
-export function HomeView({ firstName, welcome = false, childName, childNames, playdates, notices = [], invites = [], recent = [], now, zone, sayIt, free, friendsFree = [], chosen = {}, recentPlaces = [] }: HomeViewProps) {
+export function HomeView({ firstName, welcome = false, childName, childNames, playdates, notices = [], invites = [], recent = [], now, zone, sayIt, free, friendsFree = [], chosen = {}, recentPlaces = [], install }: HomeViewProps) {
   const items = homeList(playdates, invites, now);
   const greeting = welcome && firstName ? enCA.home.welcome(firstName) : enCA.home.greeting[dayPartOf(now, zone)];
   const kids = childNames?.length ? childNames : childName ? [childName] : [];
@@ -165,6 +167,8 @@ export function HomeView({ firstName, welcome = false, childName, childNames, pl
           </section>
         </>
       )}
+
+      {(playdates.length > 0 || recent.length > 0) && install}
 
       {recent.length > 0 && (
         <section aria-labelledby="home-recent-title">

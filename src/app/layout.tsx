@@ -6,6 +6,9 @@ export const metadata: Metadata = {
   title: enCA.app.name,
   description: enCA.app.description,
   applicationName: enCA.app.name,
+  // T56: the icon and name on an iPhone's Home Screen, and opening full screen from there.
+  icons: { icon: "/icons/icon.svg", apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: enCA.app.name },
 };
 
 export const viewport: Viewport = {

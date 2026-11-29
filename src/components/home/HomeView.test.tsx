@@ -56,6 +56,15 @@ describe("Home with no playdates", () => {
   });
 });
 
+describe("Add Kindred to your Home Screen (T56)", () => {
+  const install = <p>Install offer</p>;
+  it("waits for the parent's first playdate: an invite from a friend is not one", () => {
+    expect(view({ install })).not.toContain("Install offer");
+    expect(view({ install, invites: [invite] })).not.toContain("Install offer");
+    expect(view({ install, playdates: [waiting] })).toContain("Install offer");
+  });
+});
+
 describe("Home as one list (KD-13, Q24)", () => {
   const all = [waiting, needsYou, upcomingLater, upcoming, over, cancelled];
 

@@ -55,7 +55,7 @@ flowchart TB
 | The phone's Messages app opens addressed to the friend | The phone's share sheet, one **Share with …** button per friend; the parent picks the person from their own contacts | Each friend has their own link, so one tap per friend (Q3); no stored number (Q26). |
 | Push notifications | Web Push for parents who added Kindred to their Home Screen; otherwise updates show in the app | iPhone needs iOS 16.4+ and Home Screen install (Q11). |
 | Add to calendar | `.ics` download on the invite page and in the app | Works on every phone. |
-| App Store / TestFlight | A URL; "Add to Home Screen" prompt after the first playdate | A native wrapper can come later if parents ask (Q15). |
+| App Store / TestFlight | A URL; "Add to Home Screen" card on Home after the first playdate, until it is put away (T56) | A native wrapper can come later if parents ask (Q15). |
 | Friends with the app get the invite in the app | Friends with Kindred see it on their Home; if they have no push, the organizer also gets a **Text** button for them (Q11 default) | A web app can't reach them otherwise. Same invite page for everyone. |
 
 ## Repo layout
