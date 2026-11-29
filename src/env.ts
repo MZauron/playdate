@@ -17,6 +17,13 @@ const schema = z.object({
   /** `fake` (tests, phone sessions, no key) or `live` (Google Places, Q6 default). Live without a key falls back to the fake places. */
   PLACES_MODE: z.enum(["fake", "live"]).default("fake"),
   PLACES_API_KEY: z.string().optional().transform((v) => v || undefined),
+  /** `fake` (tests, phone sessions: nothing is sent) or `live` (Web Push, T57). Live needs the three VAPID settings, else it acts as fake. */
+  PUSH_MODE: z.enum(["fake", "live"]).default("fake"),
+  /** Who runs this Kindred, for the push services: an https address or mailto:. */
+  VAPID_SUBJECT: z.string().optional().transform((v) => v || undefined).pipe(z.string().regex(/^(https:\/\/|mailto:)./).optional()),
+  /** The key pair that signs the pushes (`npx web-push generate-vapid-keys`). A new pair turns every parent's notifications off. */
+  VAPID_PUBLIC_KEY: z.string().optional().transform((v) => v || undefined).pipe(z.string().regex(/^[A-Za-z0-9_-]{87}$/).optional()),
+  VAPID_PRIVATE_KEY: z.string().optional().transform((v) => v || undefined).pipe(z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional()),
   /** The cron service sends `Authorization: Bearer $CRON_SECRET` to /api/cron/tick. Unset = the tick refuses every call. */
   CRON_SECRET: z.string().optional().transform((v) => v || undefined).pipe(z.string().min(32).optional()),
   /** Optional curtain for staging and demos (src/lib/gate). Unset or empty = no curtain. */

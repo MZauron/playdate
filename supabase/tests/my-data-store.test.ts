@@ -46,6 +46,10 @@ describe.skipIf(!apiEnabled)("Download my data (T55)", () => {
     );
     await q("insert into answers (invite_id, kind, time_version) values ($1, 'yes', 1)", [i!.id]);
 
+    await q("insert into push_subscriptions (parent_id, endpoint, p256dh, auth) values ($1, $2, $3, $4)", [
+      alex, `https://fcm.googleapis.com/fcm/send/${alex}`, "PUSHKEY".padEnd(87, "k"), "PUSHAUTH".padEnd(22, "a"),
+    ]);
+
     const data = await myData(alex, new Date("2030-11-01T12:00:00Z"));
     expect(data.profile?.firstName).toBe("Alex");
     expect(data.children).toEqual([{ firstName: "Mia", age: "5" }]);
@@ -53,9 +57,10 @@ describe.skipIf(!apiEnabled)("Download my data (T55)", () => {
     expect(data.savedPlaces).toMatchObject([{ name: "Grandma's", address: "12 Oak St" }]);
     expect(data.playdatesYouPlanned).toMatchObject([{ title: "Playdate: Mia & Zoe", message: "Park?", invited: [{ friend: "Zoe's parent", answer: { kind: "yes" } }] }]);
     expect(data.invitesYouGot).toEqual([]);
+    expect(data.notificationDevices).toEqual([{ turnedOnAt: expect.any(String) }]); // T57: when, never the address or keys
 
     const text = JSON.stringify(data);
-    for (const secret of ["secret-hash", "friend-secret-hash", "token-secret-hash", "Private Friend", "secret spot", sam, alex, f!.id, p!.id]) {
+    for (const secret of ["secret-hash", "friend-secret-hash", "token-secret-hash", "Private Friend", "secret spot", "fcm.googleapis", "PUSHKEY", "PUSHAUTH", sam, alex, f!.id, p!.id]) {
       expect(text).not.toContain(secret);
     }
 

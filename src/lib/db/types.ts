@@ -331,6 +331,25 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"id": string,"p256dh": string,"parent_id": string
+                  }
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"id"?: string,"p256dh": string,"parent_id": string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"id"?: string,"p256dh"?: string,"parent_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_subscriptions_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"saved_places": {
                   Row: {
                     "address": string | null,"created_at": string,"id": string,"is_favourite": boolean,"name": string | null,"owner_id": string,"provider_place_id": string | null,"source": Database["public"]['Enums']["place_source"]
@@ -396,6 +415,9 @@ isOneToOne: false
                            },
 "save_group":
 { Args: { "p_friend_ids": (string)[],"p_group_id": string,"p_name": string,"p_owner_id": string }; Returns: string
+                           },
+"save_push_subscription":
+{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string,"p_parent_id": string }; Returns: boolean
                            },
 "set_free_status":
 { Args: { "p_child_id": string,"p_kind": string,"p_parent_id": string,"p_until": string,"p_words": string }; Returns: boolean
