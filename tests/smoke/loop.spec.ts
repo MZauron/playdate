@@ -69,6 +69,14 @@ test("sign up, invite a friend by text link, the friend answers, the organizer s
 
   // 3. The organizer opens the playdate and waits for the live connection.
   await page.getByRole("link", { name: "Back to Home" }).click();
+  // T56: after the first playdate, Home offers the Home Screen once, with the iPhone steps; Got it puts it away for good.
+  const install = page.getByRole("heading", { name: "Add Kindred to your Home Screen" });
+  await expect(install).toBeVisible();
+  await page.getByRole("button", { name: "Got it" }).click();
+  await expect(install).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole("button", { name: /Leo & Ava/ })).toBeVisible();
+  await expect(install).toBeHidden();
   await page.getByRole("button", { name: /Leo & Ava/ }).click(); // T50: the card opens the quick sheet
   await page.getByRole("link", { name: "Open playdate" }).click();
   await expect(page.getByText("0 of 1 answered")).toBeVisible();
@@ -86,6 +94,7 @@ test("sign up, invite a friend by text link, the friend answers, the organizer s
   const friend = await friendContext.newPage();
   await friend.goto(`/r/${token}`);
   await expect(friend.getByText("Sam · Leo's parent")).toBeVisible();
+  await expect(friend.getByText("Add Kindred to your Home Screen")).toHaveCount(0); // T56: never on a friend's link
   await expect(friend.getByText("Park on the weekend?")).toBeVisible();
   await expect(friend.getByText("High Park", { exact: true })).toBeVisible();
   await friend.getByRole("button", { name: "We're in!" }).click();

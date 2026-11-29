@@ -3,6 +3,7 @@ import { pendingFriendLink } from "@/lib/auth/friend-link-cookie";
 import { friendLinkStore } from "@/lib/db/friend-links";
 import { loadFriendLink } from "@/lib/domain/friend-links";
 import { HomeView } from "@/components/home/HomeView";
+import { InstallCard } from "@/components/install/InstallCard";
 import { SayIt } from "@/components/home/SayIt";
 import { FreeSheet } from "@/components/home/FreeSheet";
 import { listFriends } from "@/lib/db/friends";
@@ -70,6 +71,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       sayIt={<SayIt />}
       free={profile.children.length > 0 ? <FreeSheet kids={freeKids} label={freeLabel} anyFree={freeNow.length > 0} /> : undefined}
       friendsFree={homeFree}
+      install={<InstallCard />}
     />
   );
 }

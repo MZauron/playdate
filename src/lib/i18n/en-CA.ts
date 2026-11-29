@@ -675,6 +675,17 @@ export const enCA = {
     signOutYes: "Sign out",
     signOutKeep: "Stay signed in",
   },
+  /** T56: Home's one offer to add Kindred to the Home Screen, after the first playdate. */
+  install: {
+    title: "Add Kindred to your Home Screen",
+    note: "Open it with one tap, like an app.",
+    /** iPhone and iPad (Safari). */
+    steps: ["Tap Share in your browser.", "Tap Add to Home Screen.", "Tap Add."],
+    add: "Add to Home Screen",
+    notNow: "Not now",
+    /** On the iPhone steps: puts them away for good. */
+    done: "Got it",
+  },
   home: {
     welcome: (firstName: string) => `Welcome, ${firstName}`,
     greeting: {
