@@ -1,8 +1,10 @@
 // T58: who gets a playdate's news, and on which devices. Server only, scoped to the organizer's own playdate. It selects no message,
 // place, phone number or hash; the devices' addresses and keys go only to the push port.
 import "server-only";
-import type { Device, NewsStore } from "@/lib/domain/playdate-push";
+import type { NewsStore } from "@/lib/domain/playdate-push";
 import { adminClient } from "./admin";
+import { devicesOf, dropDevices } from "./devices";
+import { parentsWithoutNewInvites } from "./notification-settings";
 
 const date = (value: string | null) => (value ? new Date(value) : null);
 
@@ -20,32 +22,17 @@ export const newsStore: NewsStore = {
 
     // Only parents with a Kindred account (never the organizer: nobody is their own friend, 0001).
     const invites = p.invites.flatMap((i) => (i.invitee_user_id ? [{ ...i, userId: i.invitee_user_id }] : []));
-    const devices = new Map<string, Device[]>();
-    if (invites.length) {
-      const { data: rows, error: devicesError } = await db
-        .from("push_subscriptions")
-        .select("id, parent_id, endpoint, p256dh, auth")
-        .in("parent_id", [...new Set(invites.map((i) => i.userId))]);
-      if (devicesError) throw new Error(`load devices failed: ${devicesError.code}`);
-      for (const { id, parent_id, ...target } of rows) devices.set(parent_id, [...(devices.get(parent_id) ?? []), { id, target }]);
-    }
+    const userIds = invites.map((i) => i.userId);
+    const [devices, withoutInvites] = await Promise.all([devicesOf(userIds), parentsWithoutNewInvites(userIds)]);
     return {
       organizerFirstName: p.profiles?.first_name ?? "",
       title: p.title,
       timezone: p.timezone,
       start: date(p.final_start_at ?? p.start_at),
       end: date(p.final_end_at ?? p.end_at),
-      invites: invites.map((i) => ({ inviteId: i.id, friendId: i.friend_id, devices: devices.get(i.userId) ?? [] })),
+      invites: invites.map((i) => ({ inviteId: i.id, friendId: i.friend_id, newInvites: !withoutInvites.has(i.userId), devices: devices.get(i.userId) ?? [] })),
     };
   },
 
-  async dropDevices(devices) {
-    // The address and keys too: a device whose notifications were turned on again while this was being sent stays.
-    await Promise.all(
-      devices.map(async ({ id, target }) => {
-        const { error } = await adminClient().from("push_subscriptions").delete().match({ id, ...target });
-        if (error) throw new Error(`drop device failed: ${error.code}`);
-      }),
-    );
-  },
+  dropDevices,
 };

@@ -274,6 +274,25 @@ isOneToOne: false
       referencedColumns: ["id","organizer_id"]
     }
                   ]
+                },"notification_settings": {
+                  Row: {
+                    "new_invites": boolean,"parent_id": string,"reminder": string,"reminder_set_at": string,"replies": boolean
+                  }
+                  Insert: {
+                    "new_invites"?: boolean,"parent_id": string,"reminder"?: string,"reminder_set_at"?: string,"replies"?: boolean
+                  }
+                  Update: {
+                    "new_invites"?: boolean,"parent_id"?: string,"reminder"?: string,"reminder_set_at"?: string,"replies"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_settings_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"playdate_children": {
                   Row: {
                     "child_id": string,"playdate_id": string
@@ -350,6 +369,31 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"reminders_sent": {
+                  Row: {
+                    "id": string,"parent_id": string,"playdate_id": string,"sent_at": string,"starts_at": string
+                  }
+                  Insert: {
+                    "id"?: string,"parent_id": string,"playdate_id": string,"sent_at"?: string,"starts_at": string
+                  }
+                  Update: {
+                    "id"?: string,"parent_id"?: string,"playdate_id"?: string,"sent_at"?: string,"starts_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reminders_sent_parent_id_fkey"
+      columns: ["parent_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reminders_sent_playdate_id_fkey"
+      columns: ["playdate_id"]
+isOneToOne: false
+      referencedRelation: "playdates"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"saved_places": {
                   Row: {
                     "address": string | null,"created_at": string,"id": string,"is_favourite": boolean,"name": string | null,"owner_id": string,"provider_place_id": string | null,"source": Database["public"]['Enums']["place_source"]
@@ -377,6 +421,9 @@ isOneToOne: false
           Functions: {
             "befriend":
 { Args: { "p_a": string,"p_b": string }; Returns: boolean
+                           },
+"claim_reminder":
+{ Args: { "p_parent_id": string,"p_playdate_id": string,"p_starts_at": string }; Returns: boolean
                            },
 "clean_up_old_playdates":
 { Args: { "p_cutoff": string }; Returns: {

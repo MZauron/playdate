@@ -52,3 +52,6 @@ export const FREE_OFFER_LEAD_HOURS = 24;
 export const FREE_LAST_CALL_MINUTES = 15;
 /** KD-19: this afternoon is 12:00–17:00, this evening 17:00 to midnight (the parent's zone). */
 export const FREE_AFTERNOON_HOURS = { start: 12, end: 17 };
+
+/** KD-21 (Q42): how long before a confirmed playdate each reminder is due. "1 day" is 24 hours. */
+export const REMINDER_HOURS = { hour: 1, day: 24 } as const;

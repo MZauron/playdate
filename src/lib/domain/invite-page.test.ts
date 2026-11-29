@@ -5,6 +5,7 @@ import type { Answer } from "@/lib/rules/answers";
 import { at } from "@/lib/rules/time";
 import { answerInvite, answerInviteAsInvitee, loadInvite, loadInviteForInvitee, loadPreview, parseAnswerForm, toView, type AnswerDeps, type InviteStore, type StoredInvite } from "./invite-page";
 import { hashToken } from "./invite-token";
+import type { Reply } from "./replies";
 
 const ZONE = "America/Toronto";
 const NOW = at("2026-11-14", 10, 0, ZONE);
@@ -65,12 +66,40 @@ function world(byToken: Record<string, StoredInvite>) {
     },
   };
   const open = { hit: () => ({ ok: true as const }) };
-  const deps: AnswerDeps = { store, limiters: { token: open, address: open } };
-  return { store, saved, deps };
+  const replies: Reply[] = [];
+  const deps: AnswerDeps = { store, limiters: { token: open, address: open }, notifyReply: (reply) => void replies.push(reply) };
+  return { store, saved, deps, replies };
 }
 
 const yes = { kind: "yes" as const, reason: null, note: null, timeVersion: 1 };
 const noBusy = { kind: "no" as const, reason: "busy" as const, note: "Sorry!", timeVersion: 1 };
+
+describe("telling the organizer about an answer (T59)", () => {
+  const answer = (deps: AnswerDeps, form: Parameters<typeof answerInvite>[3]) => answerInvite(deps, TOKEN, "1.2.3.4", form, NOW);
+
+  it("once per new or changed answer; not for the same one again, another reason or note, or one that is refused", async () => {
+    const { deps, replies } = world({ [TOKEN]: stored() });
+    await answer(deps, { ...yes, timeVersion: 2 }); // STALE_TIME
+    expect(replies).toEqual([]);
+    await answer(deps, yes);
+    await answer(deps, yes);
+    await answer(deps, noBusy);
+    await answer(deps, { ...noBusy, reason: "too_far", note: "Another note" });
+    expect(replies).toEqual([{ inviteId: "invite-1", kind: "yes" }, { inviteId: "invite-1", kind: "no" }]);
+  });
+  it("counts another time picked as a changed answer, and nothing for someone else's invite", async () => {
+    const { deps, replies } = world({
+      [TOKEN]: stored({ mode: "availability", startAt: null, endAt: null, slots: [{ day: "2026-11-16", slot: "morning" }] }),
+    });
+    const pick = (pickFrom: string) => ({ kind: "pick" as const, reason: null, note: null, timeVersion: 1, pickDay: "2026-11-16", pickFrom, pickUntil: "11:30" });
+    await answer(deps, pick("09:30"));
+    await answer(deps, pick("09:30"));
+    await answer(deps, pick("10:00"));
+    expect(replies).toHaveLength(2);
+    expect(await answerInviteAsInvitee(deps, "11111111-2222-4333-8444-555555555555", "user-dev", pick("10:30"), NOW)).toMatchObject({ ok: false });
+    expect(replies).toHaveLength(2);
+  });
+});
 
 describe("answerInvite (KD-07)", () => {
   it("saves a valid answer for the invite the token names", async () => {

@@ -50,6 +50,8 @@ describe.skipIf(!apiEnabled)("Download my data (T55)", () => {
       alex, `https://fcm.googleapis.com/fcm/send/${alex}`, "PUSHKEY".padEnd(87, "k"), "PUSHAUTH".padEnd(22, "a"),
     ]);
 
+    await q("insert into notification_settings (parent_id, replies, reminder) values ($1, true, 'day'), ($2, false, 'off')", [alex, sam]); // T59
+
     const data = await myData(alex, new Date("2030-11-01T12:00:00Z"));
     expect(data.profile?.firstName).toBe("Alex");
     expect(data.children).toEqual([{ firstName: "Mia", age: "5" }]);
@@ -58,6 +60,8 @@ describe.skipIf(!apiEnabled)("Download my data (T55)", () => {
     expect(data.playdatesYouPlanned).toMatchObject([{ title: "Playdate: Mia & Zoe", message: "Park?", invited: [{ friend: "Zoe's parent", answer: { kind: "yes" } }] }]);
     expect(data.invitesYouGot).toEqual([]);
     expect(data.notificationDevices).toEqual([{ turnedOnAt: expect.any(String) }]); // T57: when, never the address or keys
+    expect(data.notificationChoices).toEqual({ newInvites: true, replies: true, reminder: "day" });
+    expect(data.remindersSent).toEqual([]);
 
     const text = JSON.stringify(data);
     for (const secret of ["secret-hash", "friend-secret-hash", "token-secret-hash", "Private Friend", "secret spot", "fcm.googleapis", "PUSHKEY", "PUSHAUTH", sam, alex, f!.id, p!.id]) {

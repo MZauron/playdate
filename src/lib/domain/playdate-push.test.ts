@@ -6,7 +6,8 @@ import { fakePlaces } from "@/lib/integrations/places/fake";
 import { at } from "@/lib/rules/time";
 import { sendUpdate, type UpdateDeps } from "./edit-playdate";
 import { cancelPlaydate, confirmPlaydate, type OrganizerPlaydate, type PlaydatePageStore } from "./playdate-page";
-import { newsMessage, sendNews, type Device, type NewsPlaydate, type NewsStore, type PlaydateNews } from "./playdate-push";
+import { newsMessage, sendNews, type NewsPlaydate, type NewsStore, type PlaydateNews } from "./playdate-push";
+import type { Device } from "./send-push";
 import { sendInvite, type InviteeFriend, type PlanFormInput } from "./playdates";
 import { createFakePlaydateStore } from "./playdates.fake-store";
 
@@ -28,9 +29,9 @@ const news: NewsPlaydate = {
   start: at("2026-11-16", 10, 0, ZONE),
   end: at("2026-11-16", 12, 0, ZONE),
   invites: [
-    { inviteId: "invite-priya", friendId: PRIYA, devices: [device("priya-phone"), device("priya-tablet")] },
-    { inviteId: "invite-maya", friendId: MAYA, devices: [device("maya-phone")] },
-    { inviteId: "invite-no-push", friendId: "f4", devices: [] },
+    { inviteId: "invite-priya", friendId: PRIYA, newInvites: true, devices: [device("priya-phone"), device("priya-tablet")] },
+    { inviteId: "invite-maya", friendId: MAYA, newInvites: true, devices: [device("maya-phone")] },
+    { inviteId: "invite-no-push", friendId: "f4", newInvites: true, devices: [] },
   ],
 };
 const newsStore = (dropped: Device[] = []): NewsStore => ({
@@ -68,6 +69,17 @@ describe("who gets what (T58)", () => {
     ["new_time", "Alex changed the time. Please answer again."],
   ] as const)("%s: the parents who were already invited, not the ones just added", async (kind, title) => {
     expect(await delivered({ ...about, kind, friendIds: [PRIYA] })).toEqual({ "maya-phone": [title, WHAT, "/invites/invite-maya"] });
+  });
+  it("New invites off stops the invite, and nothing else (T59)", async () => {
+    const store: NewsStore = { ...newsStore(), load: async () => ({ ...news, invites: news.invites.map((i) => ({ ...i, newInvites: i.friendId !== PRIYA })) }) };
+    const sentTo = async (item: PlaydateNews) => {
+      const push = recordingPush();
+      await sendNews({ store, sender: push.sender }, item);
+      return push.sent.map(({ target }) => target.endpoint.split("/").at(-1));
+    };
+    expect(await sentTo({ ...about, kind: "invite", friendIds: [PRIYA, MAYA] })).toEqual(["maya-phone"]);
+    for (const kind of ["confirmed", "cancelled"] as const) expect(await sentTo({ ...about, kind })).toContain("priya-phone");
+    for (const kind of ["updated", "new_time"] as const) expect(await sentTo({ ...about, kind, friendIds: [] })).toContain("priya-phone");
   });
   it("a text friend gets nothing, and neither does anyone for another parent's playdate", async () => {
     expect(await delivered({ ...about, kind: "invite", friendIds: [DEV] })).toEqual({});

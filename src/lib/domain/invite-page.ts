@@ -8,9 +8,11 @@ import { checkAnswer, type Answer } from "@/lib/rules/answers";
 import { DECLINE_REASONS, NOTE_MAX_LENGTH, SLOT_ORDER } from "@/lib/rules/config";
 import { checkLink, playdateEnd } from "@/lib/rules/links";
 import { groupPicks } from "@/lib/rules/picks";
+import { sameRange } from "@/lib/rules/time";
 import type { AnswerKind, DeclineReason, ErrorCode, FreeSlot, InviteLabel, PlaydateStatus, Range, TimeMode, Zone } from "@/lib/rules/types";
 import { hashToken } from "./invite-token";
 import { wallTime } from "./playdates";
+import type { NotifyReply } from "./replies";
 
 /** 22 characters of base64url (KD-14). Anything else is not a link Kindred made. */
 export const TOKEN_PATTERN = /^[A-Za-z0-9_-]{22}$/;
@@ -205,7 +207,12 @@ export const answerLimiters = {
 /** Page views per address: enough for anyone with a few links, not for guessing tokens. */
 export const viewLimiter = createRateLimiter({ max: 120, windowMs: 15 * 60 * 1000 });
 
-export type AnswerDeps = { store: InviteStore; limiters: { token: RateLimiter; address: RateLimiter } };
+export type AnswerDeps = {
+  store: InviteStore;
+  limiters: { token: RateLimiter; address: RateLimiter };
+  /** T59: called once a new or changed answer is saved; the same answer again, or only another reason or note, is not news. */
+  notifyReply: NotifyReply;
+};
 
 export type AnswerErrorCode = ErrorCode | "NOT_FOUND" | "TOO_MANY_TRIES";
 export type AnswerResult = { ok: true; answer: Answer } | { ok: false; code: AnswerErrorCode; field?: string };
@@ -223,18 +230,18 @@ export async function answerInvite(deps: AnswerDeps, token: string, address: str
   if (!TOKEN_PATTERN.test(token)) return { ok: false, code: "NOT_FOUND" };
   const tokenHash = hashToken(token);
   if (!deps.limiters.address.hit(address).ok || !deps.limiters.token.hit(tokenHash).ok) return { ok: false, code: "TOO_MANY_TRIES" };
-  return answerStored(deps.store, await deps.store.findByTokenHash(tokenHash), form, now);
+  return answerStored(deps, await deps.store.findByTokenHash(tokenHash), form, now);
 }
 
 /** T15: a Kindred friend answers signed in. The invite must be theirs (`invitee_user_id` = the session's user); the id only names it. */
 export async function answerInviteAsInvitee(deps: AnswerDeps, inviteId: string, userId: string, form: AnswerInput, now: Date): Promise<AnswerResult> {
   if (!isUuid(inviteId)) return { ok: false, code: "NOT_FOUND" };
   if (!deps.limiters.token.hit(`invite:${inviteId}`).ok) return { ok: false, code: "TOO_MANY_TRIES" };
-  return answerStored(deps.store, await deps.store.findForInvitee(inviteId, userId), form, now);
+  return answerStored(deps, await deps.store.findForInvitee(inviteId, userId), form, now);
 }
 
 /** KD-07 through rules/answers.ts, for one invite already found. The same for both ways in. */
-async function answerStored(store: InviteStore, stored: StoredInvite | null, form: AnswerInput, now: Date): Promise<AnswerResult> {
+async function answerStored({ store, notifyReply }: AnswerDeps, stored: StoredInvite | null, form: AnswerInput, now: Date): Promise<AnswerResult> {
   if (!stored) return { ok: false, code: "NOT_FOUND" };
   const p = stored.playdate;
   const decision = checkAnswer(
@@ -254,6 +261,10 @@ async function answerStored(store: InviteStore, stored: StoredInvite | null, for
     const first = decision.errors[0]!;
     return { ok: false, code: first.code, field: first.field };
   }
+  const { kind, pick } = decision.value;
+  const before = stored.answer;
+  const isNews = before?.kind !== kind || (!!pick && !(before.pick && sameRange(before.pick, pick)));
   await store.saveAnswer(stored.inviteId, decision.value, p.timeVersion, now);
+  if (isNews) notifyReply({ inviteId: stored.inviteId, kind });
   return { ok: true, answer: decision.value };
 }

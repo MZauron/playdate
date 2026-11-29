@@ -194,3 +194,17 @@ A status per child that friends see in Kindred: one of the times below, or the p
 | KD-19k | A status until 17:00, at 16:59 and at 17:00 | Shown, then off |
 | KD-19l | Tomorrow and own words, set Sat 31 Oct 10:00 (clocks go back on Sun) | Until Mon 2 Nov 00:00; own words until exactly 48 hours later |
 
+## KD-21 Reminders (Q42, 2026-11-20; T59)
+One reminder before a confirmed playdate, for a parent who chose **1 hour** or **1 day** (24 hours) and is going: the organizer, or an invited parent who is coming (as in KD-18). KD-20 is kept for a chat on each playdate (T46). Playdate confirmed for Mon 10:00–12:00, confirmed and the reminder chosen on Sat 14 Nov 10:00, unless a case says otherwise. *That each one goes once per start time* is checked in the database and tested in `supabase/tests/notification-settings-store.test.ts`.
+
+| Id | Input | Expected |
+| --- | --- | --- |
+| KD-21a | 1 hour: Mon 8:59, then Mon 9:00 | Not due, then due |
+| KD-21b | 1 day: Sun 9:59, then Sun 10:00 | Not due, then due |
+| KD-21c | Off, Mon 9:30 | Not due |
+| KD-21d | 1 day, not sent yet (a late tick): Mon 9:59, then Mon 10:00 | Due, then not due (it has started) |
+| KD-21e | Still collecting; cancelled | Not due |
+| KD-21f | A friend who said yes; no; no answer | Due; not due; not due |
+| KD-21g | Availability: a pick 11:00–12:30, then 12:00–13:00 | Due (overlaps the confirmed time), then not due |
+| KD-21h | 1 day: confirmed Sun 10:00, then confirmed Mon 7:00 | Due, then not due *(reading: no reminder when its moment had passed before the playdate was confirmed)* |
+| KD-21i | 1 hour: chosen Mon 9:00, then chosen Mon 9:01 | Due, then not due *(reading: the same when its moment had passed before the parent chose it)* |

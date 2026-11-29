@@ -57,12 +57,14 @@ describe.skipIf(!apiEnabled)("playdate news (T58)", () => {
     await device(alex);
     await device(sam); // not invited
 
+    await q("insert into notification_settings (parent_id, new_invites) values ($1, false)", [maya]); // T59
+
     const news = await newsStore.load(alex, p!.id);
     expect(news).toMatchObject({ organizerFirstName: "Alex", title: "Playdate: Mia & Noor", start: new Date("2030-11-15T19:00:00Z"), end: new Date("2030-11-15T21:00:00Z") });
     expect(news!.invites).toHaveLength(2);
     expect(news!.invites).toEqual(expect.arrayContaining([
-      { ...toPriya, devices: expect.arrayContaining([phone, tablet]) },
-      { ...toMaya, devices: [] },
+      { ...toPriya, newInvites: true, devices: expect.arrayContaining([phone, tablet]) },
+      { ...toMaya, newInvites: false, devices: [] },
     ]));
     expect(JSON.stringify(news)).not.toMatch(/Secret|Private Surname|hash/);
     expect(await newsStore.load(sam, p!.id)).toBeNull();

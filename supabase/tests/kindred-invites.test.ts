@@ -70,7 +70,7 @@ describe.skipIf(!apiEnabled)("invites between Kindred users (T15)", () => {
     expect(await page.loadInviteForInvitee(invites.inviteStore, inviteId, sam, NOW)).toBeNull();
     expect((await page.loadInviteForInvitee(invites.inviteStore, inviteId, priya, NOW))?.title).toBe("Playdate: Mia & Noor");
 
-    const deps = { store: invites.inviteStore, limiters: { token: open, address: open } };
+    const deps = { store: invites.inviteStore, limiters: { token: open, address: open }, notifyReply: () => {} };
     const yes = { kind: "yes" as const, reason: null, note: null, timeVersion: 1 };
     expect(await page.answerInviteAsInvitee(deps, inviteId, sam, yes, NOW)).toEqual({ ok: false, code: "NOT_FOUND" });
     expect((await page.answerInviteAsInvitee(deps, inviteId, priya, yes, NOW)).ok).toBe(true);

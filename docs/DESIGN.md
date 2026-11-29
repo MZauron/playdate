@@ -111,6 +111,7 @@ Error codes are stable strings; the UI maps them to copy in `src/lib/i18n/en-CA.
 | KD-17 | Privacy: invitees see only the organizer's first name, their own child's first name in the title, the place, the message and other invitees' first names in Everyone's picks. Never phone numbers, groups, other friends, saved places, children's ages. | — |
 | KD-18 | Check-ins (Q27, owner's answer 2026-11-16; T35): during a confirmed playdate, from 30 minutes before its start to 1 hour after its end, the organizer and parents who are coming (a yes, or a pick that overlaps the confirmed time) can post We're here 📍, Running 10 min late, All good, having fun 🎉 or Heading home 👋, with an optional note of up to 80 characters. No photos. Shown newest first, by first name, under **How it's going** on the organizer's page (live) and every invite page of that playdate. The server sends nothing; the poster can share it from their phone. Notes go 30 days after the playdate (T23). | `CHECKIN_CLOSED`, `CHECKIN_NOT_COMING`, `CHECKIN_INVALID` |
 | KD-19 | Free to play (Q31, owner's answer 2026-11-18; T45): a parent marks a child free (This afternoon 12–17, This evening 17–midnight, Tomorrow, This weekend, or their own words up to 50 characters) in their own zone. A time is offered once it starts within a day and until 15 minutes before it ends; the status turns off at the end of that time or 2 days after it was set, whichever is first. Seen in Kindred only by parents on Kindred who are friends both ways (each has the other in their friends), on Home (**Free to play**, with Plan), the Friends tab (green dot, free friends first) and the friend's page; never on invite links. Nothing is sent. | `FREE_NOT_NOW`, `FREE_INVALID` |
+| KD-21 | Reminders (Q42, owner's answer 2026-11-20; T59; KD-20 is kept for T46): a parent can choose one reminder before each confirmed playdate they're going to, 1 hour or 1 day (24 hours) before; off by default. It goes as a notification to the organizer and the Kindred parents who are coming (as in KD-18), once per start time, never after the start, and not when its moment had passed before the playdate was confirmed or the parent chose it. | — |
 
 ## Data access *(build decision)*
 Same rule as Lash and Aquatix: **clients never write to the database.**
@@ -131,8 +132,9 @@ Same rule as Lash and Aquatix: **clients never write to the database.**
 | Organizer confirms | "It's on!" bubble and Confirmed card (+ push) | Text with the final date, time and place (Share button) |
 | Organizer edits and sends an update | Updated / New time label (+ push) | Text with the update + link; new invitees get the invite |
 | Organizer cancels | Cancelled (+ push) (Q1) | Short text (Q1) |
+| Before a confirmed playdate | Reminder, if they chose one and are coming (T59, KD-21) | Nothing |
 
-The organizer learns about answers live on the playdate page and on Home, where the playdate's status line turns coral.
+The organizer learns about answers live on the playdate page and on Home, where the playdate's status line turns coral; with **Replies** on (off by default, Q44 default, T59), also as a notification with the friend's first name and answer. **New invites** (on by default) turns off invite notifications only. The organizer can get the KD-21 reminder too.
 
 ## Visual design
 The tester's mock-up (2026-11-17, Q29; T37 and T36): calm and airy. White cards with a hairline on a near-white page, a softer teal for the brand, one coral for the main action, pills for buttons.
