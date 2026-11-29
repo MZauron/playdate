@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { signOutAction } from "@/app/(app)/actions";
 import { Button } from "@/components/Button";
+import { leaveDevice } from "@/components/push/browser";
 import { enCA } from "@/lib/i18n/en-CA";
 
 const t = enCA.profile;
 
-/** T54: Sign out asks first (the mock-up's Account tab); Stay signed in is the safe choice. */
+/** T54: Sign out asks first (the mock-up's Account tab); Stay signed in is the safe choice. T57: notifications stop on this device. */
 export function SignOutButton() {
   const [asking, setAsking] = useState(false);
   if (!asking)
@@ -21,7 +22,7 @@ export function SignOutButton() {
       </button>
     );
   return (
-    <form action={signOutAction} role="group" aria-labelledby="sign-out-ask" className="flex flex-col gap-3 rounded-card bg-card p-4 shadow-card">
+    <form action={async () => signOutAction(await leaveDevice())} role="group" aria-labelledby="sign-out-ask" className="flex flex-col gap-3 rounded-card bg-card p-4 shadow-card">
       <p id="sign-out-ask" className="font-bold">
         {t.signOutAsk}
       </p>

@@ -13,13 +13,14 @@ const answerOf = (a: AnswerRow) =>
 
 export async function myData(parentId: string, now: Date) {
   const db = adminClient();
-  const [profile, children, friends, groups, places, free, planned, received] = await Promise.all([
+  const [profile, children, friends, groups, places, free, devices, planned, received] = await Promise.all([
     db.from("profiles").select("first_name, created_at").eq("id", parentId).maybeSingle(),
     db.from("children").select("id, first_name, age_label").eq("parent_id", parentId).order("sort"),
     db.from("friends").select("id, parent_name, child_first_name, label, kindred_user_id, created_at, friend_children(child_id)").eq("owner_id", parentId).order("created_at"),
     db.from("groups").select("name, created_at, group_members(friend_id)").eq("owner_id", parentId).order("created_at"),
     db.from("saved_places").select("name, address, provider_place_id, is_favourite, created_at").eq("owner_id", parentId).order("created_at"),
     db.from("free_statuses").select("child_id, kind, words, until").eq("parent_id", parentId),
+    db.from("push_subscriptions").select("created_at").eq("parent_id", parentId).order("created_at"), // never the address or keys
     db
       .from("playdates")
       .select(
@@ -33,7 +34,7 @@ export async function myData(parentId: string, now: Date) {
       .eq("invitee_user_id", parentId)
       .order("created_at"),
   ]);
-  for (const [what, r] of Object.entries({ profile, children, friends, groups, places, free, planned, received })) fail(what, r.error);
+  for (const [what, r] of Object.entries({ profile, children, friends, groups, places, free, devices, planned, received })) fail(what, r.error);
 
   const kidName = new Map((children.data ?? []).map((c) => [c.id, c.first_name]));
   const friendLabel = new Map((friends.data ?? []).map((f) => [f.id, f.label]));
@@ -52,6 +53,7 @@ export async function myData(parentId: string, now: Date) {
     groups: (groups.data ?? []).map((g) => ({ name: g.name, members: (g.group_members ?? []).map((m) => friendLabel.get(m.friend_id)).filter(Boolean), createdAt: g.created_at })),
     savedPlaces: (places.data ?? []).map((p) => ({ name: p.name, address: p.address, providerPlaceId: p.provider_place_id, favourite: p.is_favourite, savedAt: p.created_at })),
     freeToPlay: (free.data ?? []).map((s) => ({ child: kidName.get(s.child_id) ?? null, kind: s.kind, words: s.words, until: s.until })),
+    notificationDevices: (devices.data ?? []).map((d) => ({ turnedOnAt: d.created_at })),
     playdatesYouPlanned: (planned.data ?? []).map((p) => ({
       title: p.title,
       mode: p.mode,

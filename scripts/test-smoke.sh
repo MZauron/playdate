@@ -20,5 +20,6 @@ export PHONE_HASH_KEY="${PHONE_HASH_KEY:-smoke-test-phone-hash-key-0123456789abc
 export PUBLIC_LINK_BASE="http://localhost:3100"
 export AI_MODE=fake
 export PLACES_MODE=fake
+export PUSH_MODE=fake
 
 npx playwright test "$@"

@@ -36,6 +36,14 @@ describe("parseEnv", () => {
     expect(env.ANTHROPIC_API_KEY).toBeUndefined();
   });
 
+  it("defaults push to fake, treats empty VAPID settings as none, and never prints a bad key (T57)", () => {
+    expect(parseEnv({ ...valid, VAPID_SUBJECT: "", VAPID_PUBLIC_KEY: "", VAPID_PRIVATE_KEY: "" })).toMatchObject({ PUSH_MODE: "fake", VAPID_PRIVATE_KEY: undefined });
+    expect(parseEnv({ ...valid, VAPID_SUBJECT: "mailto:hello@kindred.test" }).VAPID_SUBJECT).toBe("mailto:hello@kindred.test");
+    expect(() => parseEnv({ ...valid, VAPID_SUBJECT: "http://localhost" })).toThrow(/VAPID_SUBJECT/);
+    expect(() => parseEnv({ ...valid, VAPID_PRIVATE_KEY: "short-secret" })).toThrow(/VAPID_PRIVATE_KEY/);
+    expect(() => parseEnv({ ...valid, VAPID_PRIVATE_KEY: "short-secret" })).not.toThrow(/short-secret/);
+  });
+
   it("defaults places to the fake list and treats an empty places key as none (T17)", () => {
     expect(parseEnv(valid).PLACES_MODE).toBe("fake");
     expect(parseEnv({ ...valid, PLACES_MODE: "live", PLACES_API_KEY: "" }).PLACES_API_KEY).toBeUndefined();

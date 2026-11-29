@@ -385,7 +385,7 @@ export const enCA = {
   privacy: {
     title: "Privacy",
     intro: "Kindred helps you plan playdates with families you already know. Here's what it keeps, who sees it, and how to delete it.",
-    updated: "Last updated November 19, 2026.",
+    updated: "Last updated November 29, 2026.",
     sections: [
       {
         title: "What Kindred keeps",
@@ -395,6 +395,7 @@ export const enCA = {
           "The friends you add: their name and their child's first name. A friend's phone number is only used once, to check if they already use Kindred, and is not kept.",
           "Your groups, saved places and favourite places.",
           "Your playdates, and the answers friends give.",
+          "If you turn on notifications: the address your browser gives to send them to that device, until you turn them off or sign out there.",
         ],
       },
       {
@@ -428,6 +429,7 @@ export const enCA = {
         lines: [
           "Supabase stores Kindred's information and handles sign-in.",
           "Railway runs the app.",
+          "Your browser's maker (such as Apple, Google, Mozilla or Microsoft) delivers notifications, if you turn them on. They're encrypted, so only your device can read them.",
           "Google Places finds places when you search. It gets your search words.",
           "Anthropic's Claude suggests messages and places. It gets the plan's day, time and place, or your question and your children's ages. Never names or phone numbers.",
         ],
@@ -674,6 +676,25 @@ export const enCA = {
     signOutNote: "Your family, friends and playdates stay saved. Sign in any time to pick up where you left off.",
     signOutYes: "Sign out",
     signOutKeep: "Stay signed in",
+  },
+  /** T57 (Q11): Account's notifications, for this device only. */
+  notifications: {
+    title: "Notifications",
+    note: "Get a notification on this device when you're invited, or when a playdate is confirmed, changed or cancelled.",
+    turnOn: "Turn on notifications",
+    turningOn: "Turning on…",
+    on: "✓ On for this device",
+    turnOff: "Turn off",
+    cant: {
+      blocked: "Notifications are blocked for Kindred. Allow them in your browser's or phone's settings, then come back here.",
+      needs_home_screen: "On iPhone and iPad, add Kindred to your Home Screen and open it from there. Then you can turn on notifications here.",
+      unsupported: "This browser can't show Kindred's notifications.",
+    },
+    errors: {
+      PUSH_INVALID: "Kindred can't send notifications to this browser.",
+      TOO_MANY: "That's a lot of tries. Wait a few minutes and try again.",
+      FAILED: "That didn't work. Please try again.",
+    },
   },
   /** T56: Home's one offer to add Kindred to the Home Screen, after the first playdate. */
   install: {
