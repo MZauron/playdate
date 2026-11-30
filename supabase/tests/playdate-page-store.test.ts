@@ -4,7 +4,7 @@
 import { fakePlaces } from "@/lib/integrations/places/fake";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { apiEnabled, closeDb, q } from "./helpers";
+import { apiEnabled, closeDb, failsAsOwner, q } from "./helpers";
 
 const users: string[] = [];
 async function parent(firstName: string): Promise<string> {
@@ -118,5 +118,44 @@ describe.skipIf(!apiEnabled)("playdate page repository", () => {
     expect((await playdates.listHomePlaydates(alex, NOW)).map((h) => h.id)).not.toContain(playdateId);
     expect((await invitePage.loadInvite(invites.inviteStore, token, NOW))?.state).toBe("cancelled");
     expect(await answer(token, "yes")).toEqual({ ok: false, code: "PLAYDATE_CANCELLED" });
+  });
+
+  it("cancels a confirmed playdate too (KD-15): its final time stays, so the news can name the day, and it shows as cancelled everywhere", async () => {
+    const { alex, playdateId, token } = await sent();
+    await answer(token, "yes");
+    expect(await domain.confirmPlaydate(page.playdatePageStore, () => {}, alex, playdateId, NOW)).toEqual({ ok: true });
+    const news: unknown[] = [];
+    expect(await domain.cancelPlaydate(page.playdatePageStore, (n) => news.push(n), alex, playdateId, NOW)).toEqual({ ok: true });
+    expect(news).toEqual([{ kind: "cancelled", organizerId: alex, playdateId }]);
+    expect(await q("select status, cancelled_at, final_start_at from playdates where id = $1", [playdateId])).toEqual([
+      { status: "cancelled", cancelled_at: NOW, final_start_at: new Date("2030-11-18T15:00:00Z") },
+    ]);
+
+    const { cancellationTexts } = await import("@/lib/domain/confirmation");
+    const cancelled = (await page.playdatePageStore.getForOrganizer(alex, playdateId))!;
+    expect(cancellationTexts(cancelled).map((t) => t.body)).toEqual(["Sorry, our playdate on Mon, Nov 18 is cancelled."]);
+    expect(domain.pageView(cancelled)).toMatchObject({ cancelled: true, confirmed: false, canConfirm: false });
+    expect((await playdates.listHomePlaydates(alex, NOW)).map((h) => h.id)).not.toContain(playdateId);
+    const later = new Date("2030-12-01T12:00:00Z"); // after it would have been
+    expect((await playdates.listRecentPlaydates(alex, later)).map((r) => r.id)).not.toContain(playdateId);
+    expect((await playdates.listRecentPlaces(alex, later)).map((r) => r.playdateId)).not.toContain(playdateId);
+    expect(await invitePage.loadInvite(invites.inviteStore, token, NOW)).toMatchObject({ state: "cancelled", confirmed: false });
+    expect(await answer(token, "no")).toEqual({ ok: false, code: "PLAYDATE_CANCELLED" });
+    expect(await domain.cancelPlaydate(page.playdatePageStore, (n) => news.push(n), alex, playdateId, NOW)).toEqual({ ok: true });
+    expect(news).toHaveLength(1); // a second tap sends nothing
+  });
+
+  it("only a cancelled playdate may go either way on the final time (0020): collecting can't have one, confirmed can't be without", async () => {
+    const CHECK = "23514";
+    const { playdateId } = await sent();
+    const final = "final_start_at = '2030-11-18 15:00+00', final_end_at = '2030-11-18 17:00+00', confirmed_at = now()";
+    const update = (set: string) => failsAsOwner(`update playdates set ${set} where id = '${playdateId}'`);
+    expect(await update(final)).toBe(CHECK);
+    expect(await update("status = 'confirmed'")).toBe(CHECK);
+    expect(await update(`status = 'cancelled', ${final}`)).toBe(CHECK); // still needs cancelled_at
+    await q(`update playdates set status = 'confirmed', ${final} where id = $1`, [playdateId]);
+    expect(await update("status = 'collecting'")).toBe(CHECK);
+    expect(await update("final_start_at = null")).toBe(CHECK);
+    expect(await update("status = 'cancelled'")).toBe(CHECK);
   });
 });
